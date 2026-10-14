@@ -45,3 +45,23 @@ MANIFEST
 *.sqlite3
 models/
 *.gguf
+
+# Test, static analysis and local runtime caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+*.log
+
+# Local inference, memory and generated proposals
+*.db-wal
+*.db-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.ggml
+*.safetensors
+*.onnx
+josue-proposals*.json
