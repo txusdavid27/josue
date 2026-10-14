@@ -119,6 +119,30 @@ class TestAgent(unittest.TestCase):
         self.assertTrue(any('Repeated invalid read blocked' in t['result'] for t in result['trace']))
         self.assertTrue(any(t['tool'] == 'recovery_list_files' for t in result['trace']))
 
+    def test_empty_phrase_search_falls_back_to_keyword(self):
+        Path(self.tmp.name, 'core.py').write_text('def ollama_chat():\n    return 42\n')
+        outputs = iter([
+            '{"tool":"search_text","args":{"query":"Ollama inference"}}',
+            '{"final":"The function is in core.py"}',
+        ])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run('Find Ollama inference')
+        self.assertEqual(result['status'], 'finished')
+        self.assertIn('ollama_chat', result['trace'][0]['result'])
+        self.assertIn('core.py', result['trace'][0]['result'])
+
+    def test_repeated_empty_search_stalls_early(self):
+        model = lambda *a, **kw: '{"tool":"search_text","args":{"query":"phrase not present"}}'
+        result = Agent(self.ws, infer=model, max_steps=10).run('Find something')
+        self.assertEqual(result['status'], 'stalled')
+        self.assertEqual(result['steps'], 3)
+        self.assertTrue(any(t['tool'] == 'loop_guard' for t in result['trace']))
+
+    def test_repeated_list_stalls_early(self):
+        model = lambda *a, **kw: '{"tool":"list_files","args":{}}'
+        result = Agent(self.ws, infer=model, max_steps=10).run('Locate hello')
+        self.assertEqual(result['status'], 'stalled')
+        self.assertEqual(result['steps'], 3)
+
     def test_step_limit(self):
         result = Agent(self.ws, infer=lambda *a, **kw: '{"tool":"list_files","args":{}}', max_steps=2).run('Inspect')
         self.assertEqual(result['status'], 'step_limit')
