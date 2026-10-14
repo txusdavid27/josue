@@ -79,11 +79,16 @@ class Memory:
             rows = db.execute("SELECT id,ts,kind,detail FROM events ORDER BY id DESC LIMIT ?", (min(limit, 100),)).fetchall()
         return [dict(zip(("id", "ts", "kind", "detail"), r)) for r in rows]
 
-def ollama_chat(prompt: str, *, model: str = DEFAULT_MODEL, url: str = DEFAULT_URL, timeout: int = 180) -> str:
+def ollama_chat(prompt: str, *, model: str = DEFAULT_MODEL, url: str = DEFAULT_URL, timeout: int = 180, json_mode: bool = False) -> str:
     # Fixed localhost endpoint: no arbitrary outbound URL from commands.
     if url not in {DEFAULT_URL, "http://localhost:11434"}:
         raise ValueError("Only loopback Ollama is supported in offline mode")
     payload = json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False}).encode()
+    if json_mode:
+        body = json.loads(payload)
+        body["format"] = "json"
+        body["options"] = {"temperature": 0}
+        payload = json.dumps(body).encode()
     req = urllib.request.Request(url + "/api/chat", data=payload, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as response:
         return json.load(response)["message"]["content"]
