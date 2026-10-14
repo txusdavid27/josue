@@ -145,7 +145,8 @@ class Agent:
                 # an invalid read; never open a guessed path.
                 if 'Repeated invalid read blocked' in str(outcome):
                     terms = [t for t in re.findall(r'[A-Za-z_]{4,}', task) if t.casefold() not in
-                             {'find','where','function','source','code','file','read','before','answering','cite','that','with','requests','implemented'}]
+                             {'find','where','function','source','code','file','read','before','answering','cite','that','with','requests','implemented','sends','the','from','name','explain'}]
+                    terms.sort(key=lambda t: (not t[0].isupper(), -len(t)))
                     if terms:
                         hits = search_text(self.ws, terms[0], max_files=120)
                         inspected_paths.update(h['path'] for h in hits)
