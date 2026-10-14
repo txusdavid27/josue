@@ -52,6 +52,32 @@ class TestAgent(unittest.TestCase):
         self.assertEqual(result["status"], "finished")
         self.assertEqual(len(result["trace"]), 1)
 
+    def test_uninspected_source_cannot_be_claimed(self):
+        outputs = iter([
+            '{"tool":"list_files","args":{}}',
+            '{"final":"The implementation is in hello.py"}',
+            '{"tool":"read_file","args":{"path":"hello.py"}}',
+            '{"final":"The implementation is in hello.py"}',
+        ])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run('Find where hello is implemented')
+        self.assertEqual(result['status'], 'finished')
+        self.assertEqual(result['steps'], 4)
+        self.assertTrue(any(t['tool'] == 'evidence_check' for t in result['trace']))
+
+    def test_location_requires_inspection_even_without_citation(self):
+        outputs = iter([
+            '{"final":"It is implemented somewhere"}',
+            '{"tool":"search_text","args":{"query":"return 42"}}',
+            '{"final":"The relevant code is in hello.py"}',
+        ])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run('Find where this is implemented')
+        self.assertEqual(result['status'], 'finished')
+        self.assertEqual(result['steps'], 3)
+
+    def test_uninspected_claim_hits_step_limit(self):
+        result = Agent(self.ws, infer=lambda *a, **kw: '{"final":"in hello.py"}', max_steps=2).run('Find hello')
+        self.assertEqual(result['status'], 'step_limit')
+
     def test_step_limit(self):
         result = Agent(self.ws, infer=lambda *a, **kw: '{"tool":"list_files","args":{}}', max_steps=2).run('Inspect')
         self.assertEqual(result['status'], 'step_limit')
