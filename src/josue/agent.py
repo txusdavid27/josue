@@ -74,9 +74,9 @@ class Agent:
             decision = _parse_json(self.infer(prompt, model=self.model))
             if 'final' in decision:
                 answer = str(decision['final'])
-                cited = set(re.findall(r'(?<![\\w/.-])(?:[\\w.-]+/)*[\\w.-]+\\.(?:py|java|js|ts|tsx|rs|md|toml|json|yaml|yml)(?![\\w.-])', answer))
+                cited = set(re.findall(r'(?<![\w/.-])(?:[\w.-]+/)*[\w.-]+\.(?:py|java|js|ts|tsx|rs|md|toml|json|yaml|yml)(?![\w.-])', answer))
                 uninspected = sorted(cited - inspected_paths)
-                needs_research = bool(re.search(r'\\b(find|locate|where|identify)\\b', task, re.I))
+                needs_research = bool(re.search(r'\b(find|locate|where|identify)\b', task, re.I))
                 if uninspected or (needs_research and not inspected_paths):
                     reason = ('Uninspected paths: ' + ', '.join(uninspected) if uninspected
                               else 'No file was inspected')
