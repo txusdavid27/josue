@@ -96,6 +96,29 @@ class TestAgent(unittest.TestCase):
         self.assertEqual(result['steps'], 2)
         self.assertEqual(len(result['trace']), 2)
 
+    def test_missing_file_triggers_listing_and_recovery(self):
+        outputs = iter([
+            '{"tool":"read_file","args":{"path":"src/ollama_client.py"}}',
+            '{"tool":"read_file","args":{"path":"src/ollama_client.py"}}',
+            '{"tool":"read_file","args":{"path":"hello.py"}}',
+            '{"final":"hello.py contains the relevant code"}',
+        ])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run('Find the hello function')
+        self.assertEqual(result['status'], 'finished')
+        self.assertTrue(any(t['tool'] == 'recovery_list_files' for t in result['trace']))
+        self.assertTrue(any(t['tool'] == 'read_file' and t['args'].get('path') == 'hello.py'
+                            for t in result['trace']))
+
+    def test_repeated_missing_file_not_reopened(self):
+        outputs = iter([
+            '{"tool":"read_file","args":{"path":"missing.py"}}',
+            '{"tool":"read_file","args":{"path":"missing.py"}}',
+            '{"final":"Cannot locate the function"}',
+        ])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs), max_steps=3).run('Find missing implementation')
+        self.assertTrue(any('Repeated invalid read blocked' in t['result'] for t in result['trace']))
+        self.assertTrue(any(t['tool'] == 'recovery_list_files' for t in result['trace']))
+
     def test_step_limit(self):
         result = Agent(self.ws, infer=lambda *a, **kw: '{"tool":"list_files","args":{}}', max_steps=2).run('Inspect')
         self.assertEqual(result['status'], 'step_limit')
