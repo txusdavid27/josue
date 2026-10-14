@@ -156,7 +156,6 @@ class Agent:
                         outcome = {'exact_hits':[], 'fallback':fallback,
                                    'message':'No exact phrase match. Use listed hits and read matching files; do not repeat an empty query.'}
                 elif tool == 'propose_file':
-                elif tool == 'propose_file':
                     path, content = args['path'], args['content']
                     _safe_path(path)
                     self.ws.resolve(path)
