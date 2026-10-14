@@ -23,3 +23,17 @@ josue --workspace . agent "Propose a README improvement" --save-proposals "$HOME
 This is **not** an OS-level sandbox. Path checks and denied filename patterns do not protect against every secret exposure or prompt injection. Only run on trusted, non-confidential workspaces at this stage. The agent does not execute shell commands, apply patches, run tests, commit changes, or push to GitHub. Its proposed edits must be reviewed independently.
 
 The tests use a mocked language model; they do **not** establish that Qwen 2.5 Coder 3B reliably performs multi-step tool calls or works offline on the user's Mac. The model must already be downloaded locally.
+
+## Model output recovery
+
+The agent now requests Ollama's `format: "json"` response mode with temperature 0. If a model still returns invalid action JSON, the agent makes one corrective retry within the configured step budget. After two consecutive invalid outputs it returns `model_format_error` rather than crashing or inventing an answer. Invalid raw model responses are not saved in the task trace. Tool results and prompts still require trusted-workspace precautions.
+
+The unit tests mock model output. Run the real local Qwen smoke test on macOS:
+
+```bash
+git pull --ff-only
+python -m unittest discover -s tests -v
+josue --workspace . agent "Find the function that sends requests to Ollama. Read the source code before answering and cite the file and function name." --steps 10
+```
+
+Expected source: `src/josue/core.py`, function `ollama_chat`. Verify the trace includes a successful read or search result, and do not accept an unverified response as a passing test.
