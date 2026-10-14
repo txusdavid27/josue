@@ -37,3 +37,15 @@ josue --workspace . agent "Find the function that sends requests to Ollama. Read
 ```
 
 Expected source: `src/josue/core.py`, function `ollama_chat`. Verify the trace includes a successful read or search result, and do not accept an unverified response as a passing test.
+
+## Search recovery and repetition guard
+
+A `search_text` query is an exact substring search, so multiword phrases can miss valid code. When there are no hits, the tool now searches distinct individual query tokens and returns their paths/lines as fallback evidence. After two identical `list_files`, `read_file`, or `search_text` requests, a third is rejected with `status=stalled`, preserving the trace rather than wasting all configured steps. This is loop protection, not proof of task completion.
+
+Test with a locally installed model:
+```bash
+git pull --ff-only
+python -m unittest discover -s tests -v
+josue --workspace . agent "Find where Ollama inference is implemented" --steps 10
+```
+A correct answer should reference `src/josue/core.py` and `ollama_chat`, with actual supporting search/read results. A `stalled` result is an honest failure, not success. Models can still hallucinate; further grounding checks are needed.
