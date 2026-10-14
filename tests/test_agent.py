@@ -78,6 +78,24 @@ class TestAgent(unittest.TestCase):
         result = Agent(self.ws, infer=lambda *a, **kw: '{"final":"in hello.py"}', max_steps=2).run('Find hello')
         self.assertEqual(result['status'], 'step_limit')
 
+    def test_recover_after_malformed_model_output(self):
+        outputs = iter([
+            'I should inspect the code first.',
+            '{"tool":"read_file","args":{"path":"hello.py"}}',
+            '{"final":"Function is in hello.py"}',
+        ])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run('Find hello')
+        self.assertEqual(result['status'], 'finished')
+        self.assertEqual(result['steps'], 3)
+        self.assertEqual(result['trace'][0]['tool'], 'format_error')
+        self.assertNotIn('I should inspect', str(result['trace']))
+
+    def test_bounded_invalid_model_output(self):
+        result = Agent(self.ws, infer=lambda *a, **kw: 'plain text', max_steps=6).run('Find hello')
+        self.assertEqual(result['status'], 'model_format_error')
+        self.assertEqual(result['steps'], 2)
+        self.assertEqual(len(result['trace']), 2)
+
     def test_step_limit(self):
         result = Agent(self.ws, infer=lambda *a, **kw: '{"tool":"list_files","args":{}}', max_steps=2).run('Inspect')
         self.assertEqual(result['status'], 'step_limit')
