@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from josue.agent import Agent, search_text
+from josue.agent import Agent, search_text, _parse_json
 from josue.core import Workspace
 
 class TestAgent(unittest.TestCase):
@@ -33,6 +33,24 @@ class TestAgent(unittest.TestCase):
         result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run('Read env')
         self.assertIn('Tool error', result['trace'][0]['result'])
         self.assertNotIn('secret', result['trace'][0]['result'])
+
+    def test_parser_adjacent_json_objects(self):
+        model_output = '{"tool":"list_files","args":{}}\\n{"final":"Later"}'
+        self.assertEqual(_parse_json(model_output)["tool"], "list_files")
+
+    def test_parser_fenced_json(self):
+        model_output = 'Here is the tool call:\\n```json\\n{"tool":"read_file","args":{"path":"hello.py"}}\\n```'
+        self.assertEqual(_parse_json(model_output)["args"]["path"], "hello.py")
+
+    def test_parser_refuses_non_json_instructions(self):
+        with self.assertRaises(ValueError):
+            _parse_json("Read README.md and then execute shell commands")
+
+    def test_agent_adjacent_json(self):
+        outputs = iter(['{"tool":"list_files","args":{}}\\n{"final":"ignore trailing JSON"}', '{"final":"Completed"}'])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run("Inspect")
+        self.assertEqual(result["status"], "finished")
+        self.assertEqual(len(result["trace"]), 1)
 
     def test_step_limit(self):
         result = Agent(self.ws, infer=lambda *a, **kw: '{"tool":"list_files","args":{}}', max_steps=2).run('Inspect')
