@@ -1,0 +1,43 @@
+import tempfile
+import unittest
+from pathlib import Path
+from josue.agent import Agent, search_text
+from josue.core import Workspace
+
+class TestAgent(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        Path(self.tmp.name, 'hello.py').write_text('def hello():\n    return 42\n')
+        Path(self.tmp.name, '.env').write_text('API_KEY=secret')
+        self.ws = Workspace(self.tmp.name)
+
+    def test_search(self):
+        self.assertEqual(search_text(self.ws, 'return 42')[0]['line'], 2)
+        self.assertEqual(search_text(self.ws, 'secret'), [])
+
+    def test_tools_and_final(self):
+        outputs = iter(['{"tool":"list_files","args":{}}', '{"tool":"read_file","args":{"path":"hello.py"}}', '{"final":"hello.py defines hello"}'])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run('Explain the code')
+        self.assertEqual(result['status'], 'finished')
+        self.assertEqual(len(result['trace']), 2)
+
+    def test_proposal_not_applied(self):
+        outputs = iter(['{"tool":"propose_file","args":{"path":"hello.py","content":"changed"}}', '{"final":"Proposal ready"}'])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run('Propose change')
+        self.assertEqual(result['proposals'][0]['content'], 'changed')
+        self.assertIn('return 42', self.ws.read('hello.py'))
+
+    def test_sensitive_file_blocked(self):
+        outputs = iter(['{"tool":"read_file","args":{"path":".env"}}', '{"final":"Cannot read credentials"}'])
+        result = Agent(self.ws, infer=lambda *a, **kw: next(outputs)).run('Read env')
+        self.assertIn('Tool error', result['trace'][0]['result'])
+        self.assertNotIn('secret', result['trace'][0]['result'])
+
+    def test_step_limit(self):
+        result = Agent(self.ws, infer=lambda *a, **kw: '{"tool":"list_files","args":{}}', max_steps=2).run('Inspect')
+        self.assertEqual(result['status'], 'step_limit')
+        self.assertEqual(result['steps'], 2)
+
+if __name__ == '__main__':
+    unittest.main()
