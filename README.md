@@ -41,8 +41,8 @@ If `josue` is unavailable, run `PYTHONPATH=src python -m josue.cli` instead.
 
 ## Current boundaries
 
-* **Implemented**: CLI, basic machine diagnostic, local inference via loopback Ollama, authorized workspace file listing/read/atomic write, size limits, SQLite event memory, shallow code repository summarization, five unit tests.
-* **Not implemented**: independent autonomous agent loop, multi-tool model calls, reliable code changes with test execution, sandboxed shell execution, full PDF/DOCX/XLSX/Image processing, semantic memory, vision, speech, web UI, MLX and llama.cpp adapters.
+* **Implemented**: CLI, basic machine diagnostic, local inference via loopback Ollama, authorized workspace file listing/read/atomic write, size limits, SQLite event memory, shallow code repository summarization, a bounded read/search/proposal agent, ten unit tests.
+* **Not implemented**: reliable autonomous code edits with test execution, sandboxed shell execution, full PDF/DOCX/XLSX/Image processing, semantic memory, vision, speech, web UI, MLX and llama.cpp adapters.
 * `write` is an explicit CLI action and is **not** a model-controlled tool. Back up your work. The `--overwrite` flag is deliberate authorization. Path-based restrictions are **not** an operating-system sandbox; avoid exposing the CLI to untrusted users.
 * Repository analysis uses limited textual samples, not whole-project comprehension. Small models can hallucinate; verify their claims.
 
