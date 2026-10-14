@@ -6,9 +6,10 @@ import shutil
 import sys
 from pathlib import Path
 from .core import Workspace, Memory, ollama_chat, ollama_models, DEFAULT_MODEL
+from .agent import Agent
 
 def main():
-    p = argparse.ArgumentParser(prog="josue", description="JOSUÉ Local v0.1")
+    p = argparse.ArgumentParser(prog="josue", description="JOSUÉ Local v0.2")
     p.add_argument("--workspace", default=".", help="Authorized working directory")
     p.add_argument("--memory", default="~/.josue/memory.sqlite3")
     sub = p.add_subparsers(dest="command", required=True)
@@ -16,6 +17,11 @@ def main():
     sub.add_parser("models")
     sub.add_parser("list")
     sub.add_parser("history")
+    agent = sub.add_parser("agent", help="Bounded local agent; read-only execution, proposals only")
+    agent.add_argument("task", nargs="+")
+    agent.add_argument("--model", default=DEFAULT_MODEL)
+    agent.add_argument("--steps", type=int, default=8)
+    agent.add_argument("--save-proposals", help="Write proposals to JSON outside workspace")
     ask = sub.add_parser("ask"); ask.add_argument("prompt", nargs="+"); ask.add_argument("--model", default=DEFAULT_MODEL)
     read = sub.add_parser("read"); read.add_argument("path")
     analyze = sub.add_parser("analyze"); analyze.add_argument("question", nargs="?", default="Summarize the architecture and main modules"); analyze.add_argument("--model", default=DEFAULT_MODEL)
@@ -36,6 +42,22 @@ def main():
     if args.command == "write":
         ws.write(args.path, args.text, overwrite=args.overwrite)
         db.record("write", args.path); print(f"Wrote {args.path}"); return
+    if args.command == "agent":
+        try:
+            result = Agent(ws, model=args.model, max_steps=args.steps).run(" ".join(args.task))
+            if args.save_proposals:
+                dest = Path(args.save_proposals).expanduser().resolve()
+                if dest.is_relative_to(ws.root):
+                    raise PermissionError("Proposal JSON must be saved outside the source workspace")
+                if dest.exists():
+                    raise FileExistsError("Proposal file already exists")
+                dest.write_text(json.dumps(result["proposals"], ensure_ascii=False, indent=2), encoding="utf-8")
+            db.record("agent", f"status={result['status']}; task={' '.join(args.task)[:300]}; tools={[x['tool'] for x in result['trace']]}")
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        except Exception as exc:
+            print(f"Agent failed: {exc}", file=sys.stderr)
+            sys.exit(2)
+        return
     if args.command == "ask": prompt = " ".join(args.prompt)
     elif args.command == "analyze":
         paths = ws.list(60)
