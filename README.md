@@ -51,3 +51,17 @@ If `josue` is unavailable, run `PYTHONPATH=src python -m josue.cli` instead.
 All application source in this scaffold is intended for use under MIT (`LICENSE`). Model weights and other tools have their **own** independent licenses. Check the exact model's distribution/license and any applicable usage restrictions before redistribution. Inference is local, but installing or updating dependencies requires a download. No telemetry is implemented.
 
 See `docs/ROADMAP.md` for next stages.
+
+
+## JOSUÉ v0.2: bounded local agent
+
+Run a small, **read-only** tool-using agent from the terminal:
+
+```bash
+josue --workspace . agent "Find the program entry point and explain its responsibilities" --steps 8
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
+
+Agent tools list files, read files, search text and **propose** file contents. A proposal does not change source files. v0.2 cannot execute commands, patch code, run tests autonomously, or process PDF/images. See [docs/AGENT.md](docs/AGENT.md).
+
+The Python tests use mocked model responses; actual Qwen tool-calling reliability on macOS requires separate verification. When updating a local clone with Git, review the diff and run the tests before merging the PR. The SQLite memory database at `~/.josue/memory.sqlite3` is outside the repository and is not changed by this PR.
