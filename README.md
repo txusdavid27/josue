@@ -41,8 +41,8 @@ If `josue` is unavailable, run `PYTHONPATH=src python -m josue.cli` instead.
 
 ## Current boundaries
 
-* **Implemented**: CLI, basic machine diagnostic, local inference via loopback Ollama, authorized workspace file listing/read/atomic write, size limits, SQLite event memory, shallow code repository summarization, five unit tests.
-* **Not implemented**: independent autonomous agent loop, multi-tool model calls, reliable code changes with test execution, sandboxed shell execution, full PDF/DOCX/XLSX/Image processing, semantic memory, vision, speech, web UI, MLX and llama.cpp adapters.
+* **Implemented**: CLI, basic machine diagnostic, local inference via loopback Ollama, authorized workspace file listing/read/atomic write, size limits, SQLite event memory, shallow code repository summarization, a bounded read/search/proposal agent, ten unit tests.
+* **Not implemented**: reliable autonomous code edits with test execution, sandboxed shell execution, full PDF/DOCX/XLSX/Image processing, semantic memory, vision, speech, web UI, MLX and llama.cpp adapters.
 * `write` is an explicit CLI action and is **not** a model-controlled tool. Back up your work. The `--overwrite` flag is deliberate authorization. Path-based restrictions are **not** an operating-system sandbox; avoid exposing the CLI to untrusted users.
 * Repository analysis uses limited textual samples, not whole-project comprehension. Small models can hallucinate; verify their claims.
 
@@ -51,3 +51,17 @@ If `josue` is unavailable, run `PYTHONPATH=src python -m josue.cli` instead.
 All application source in this scaffold is intended for use under MIT (`LICENSE`). Model weights and other tools have their **own** independent licenses. Check the exact model's distribution/license and any applicable usage restrictions before redistribution. Inference is local, but installing or updating dependencies requires a download. No telemetry is implemented.
 
 See `docs/ROADMAP.md` for next stages.
+
+
+## JOSUÉ v0.2: bounded local agent
+
+Run a small, **read-only** tool-using agent from the terminal:
+
+```bash
+josue --workspace . agent "Find the program entry point and explain its responsibilities" --steps 8
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
+
+Agent tools list files, read files, search text and **propose** file contents. A proposal does not change source files. v0.2 cannot execute commands, patch code, run tests autonomously, or process PDF/images. See [docs/AGENT.md](docs/AGENT.md).
+
+The Python tests use mocked model responses; actual Qwen tool-calling reliability on macOS requires separate verification. When updating a local clone with Git, review the diff and run the tests before merging the PR. The SQLite memory database at `~/.josue/memory.sqlite3` is outside the repository and is not changed by this PR.
