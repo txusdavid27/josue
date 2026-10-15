@@ -278,3 +278,17 @@ entrenamiento. Eso es una evaluación de transferencia más informativa, **aunqu
 el diseño ya está inspirado por las áreas donde sabemos que Qwen falla**, por
 lo que puede conservar sesgo de selección. Agrega futuras baterías por un
 proceso predefinido y compara varias semillas.
+
+
+Para cualquier dataset preparado **después de crear v2**, protege ambos benchmarks:
+
+```bash
+python experiments/distillation/prepare_sft.py \
+  --teacher local_teachers_v07.jsonl \
+  --holdout experiments/distillation/benchmark_holdout_v1.jsonl \
+  --additional-holdout experiments/distillation/benchmark_holdout_v2.jsonl \
+  --output-dir local_sft_v08_review \
+  --minimum 50
+```
+
+Esta protección detecta coincidencias exactas de ID o prompt normalizado; **no sustituye la revisión semántica de posibles duplicados**.
