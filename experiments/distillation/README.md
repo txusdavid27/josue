@@ -167,7 +167,7 @@ Esto es un *smoke test* de dos iteraciones de LoRA: no esperes mejoras medibles.
 
 Para conservar el experimento exitoso con MLX 3B + LoRA, sin subir pesos ni salidas privadas:
 
-\`\`\`bash
+```bash
 python experiments/distillation/experiment_registry.py record \
   --id josue-lora-smoke-001 \
   --model-dir local_models/qwen2.5-coder-3b-4bit \
@@ -182,9 +182,9 @@ python experiments/distillation/experiment_registry.py record \
   --batch-size 1 \
   --max-seq-length 512 \
   --learning-rate 1e-5
-\`\`\`
+```
 
-El resultado se guarda en \`local_experiments/josue-lora-smoke-001.json\` y no puede sobrescribirse con el mismo ID. Registra huellas SHA-256, recuentos de ejemplos y resultados agregados de ambos modelos (base y adaptador); comprueba que el benchmark y los casos evaluados coincidan. Las opciones de entrenamiento se **declaran por el operador**, no se extraen ni verifican del log de MLX. El script no copia archivos de pesos, prompts, respuestas ni rutas completas al manifiesto.
+El resultado se guarda en `local_experiments/josue-lora-smoke-001.json` y no puede sobrescribirse con el mismo ID. Registra huellas SHA-256, recuentos de ejemplos y resultados agregados de ambos modelos (base y adaptador); comprueba que el benchmark y los casos evaluados coincidan. Las opciones de entrenamiento se **declaran por el operador**, no se extraen ni verifican del log de MLX. El script no copia archivos de pesos, prompts, respuestas ni rutas completas al manifiesto.
 
 El archivo de registro queda excluido de Git deliberadamente. Para reproducibilidad rigurosa futura guardaremos hashes y versión del modelo base, entorno Python/MLX y reportes comparables; **el registro v0.5 aún no identifica completamente los pesos base y no debe presentarse como reproducción perfecta**. Guarda una copia privada de los adaptadores y datasets, porque los hashes por sí solos no permiten reconstruirlos.
 
