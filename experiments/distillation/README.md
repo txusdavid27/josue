@@ -247,3 +247,34 @@ python experiments/distillation/prepare_sft.py \
 ```
 
 Si todos aprueban, se esperan 40 ejemplos de entrenamiento y 10 de validación. **No entrenar aún:** revisar los contratos, la calidad de los prompts, duplicados semánticos y especialmente el equilibrio Python/Java/SQL. El programa SFT usa ejemplos de código como respuesta para SQL; un segundo benchmark completamente nuevo sigue pendiente antes de comparar adaptadores. Ninguno de los prompts holdout se incorpora al dataset.
+
+
+## Benchmark independiente v2 (JOSUÉ v0.8)
+
+`benchmark_holdout_v2.jsonl` contiene seis ejercicios completamente nuevos:
+dos Python, dos Java 17 y dos SQLite SQL. Los contratos están en
+`holdout_v2_contracts.py` y **solo ejecutan las respuestas en Docker aislado**.
+SQL representa SQLite (no Oracle). Son pruebas funcionales puntuales, no una
+verificación matemática exhaustiva. No usar jamás estos problemas para SFT/DPO
+ni modificar este benchmark después de mirar los resultados sin versionarlo.
+
+Desde la rama v0.8, con `.venv-training`, el modelo MLX local y Docker disponibles:
+
+```bash
+python -m unittest discover -s tests -v
+python experiments/distillation/compare_mlx_holdout.py \
+  --model ./local_models/qwen2.5-coder-3b-4bit \
+  --adapter ./local_adapters/josue-smoke \
+  --dataset experiments/distillation/benchmark_holdout_v2.jsonl \
+  --output local_mlx_compare_v2_smoke.jsonl
+```
+
+Para un nuevo adaptador futuro, repite ambos benchmarks con el mismo modelo base,
+prompts, Docker e inferencia MLX a temperatura cero. Nunca sobrescribas
+`local_mlx_compare_smoke.jsonl` ni `local_adapters/josue-smoke`.
+
+Este benchmark v2 se diseñó después de los 50 candidatos pero antes del próximo
+entrenamiento. Eso es una evaluación de transferencia más informativa, **aunque
+el diseño ya está inspirado por las áreas donde sabemos que Qwen falla**, por
+lo que puede conservar sesgo de selección. Agrega futuras baterías por un
+proceso predefinido y compara varias semillas.
