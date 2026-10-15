@@ -33,3 +33,19 @@ Las pruebas cubren casos de contrato representativos, no equivalencia formal. Lo
 ## Próximo paso
 
 Ampliar fixtures, introducir pruebas de propiedades y revisores de seguridad, validar referencias Teacher y construir pares DPO solo cuando haya evidencia reproducible. No entrenar con etiquetas calculadas únicamente por heurísticas de texto.
+
+## Crear candidatos de preferencias (NO entrenamiento automático)
+
+Una vez que tengas `teacher_refactor_3.jsonl` y `student_results.jsonl` disponibles **solo localmente**, ejecuta:
+
+```bash
+python experiments/distillation/build_preference_pairs.py \
+  --teacher experiments/distillation/teacher_refactor_3.jsonl \
+  --student student_results.jsonl \
+  --output dpo_candidates.jsonl \
+  --audit preference_audit.jsonl
+```
+
+El generador vuelve a ejecutar los contratos **tanto para Teacher como para Student**. Solo crea un candidato si la referencia termina con `passed` y la respuesta de Qwen falla mediante `failed` o `syntax_or_extraction_error`. Un contenedor indisponible, un timeout o una referencia fallida excluyen el par; todo queda en el archivo de auditoría.
+
+Los registros contienen `prompt`, `chosen`, `rejected` y metadatos con `review_required: true`. Son **candidatos** para revisión humana, no datos automáticamente aprobados ni un entrenamiento DPO ya ejecutado. Estas pruebas representan una cobertura limitada, no una prueba de seguridad o equivalencia completa. No subir los resultados al repositorio.
