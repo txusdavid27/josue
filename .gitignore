@@ -80,3 +80,6 @@ benchmark_*_results.jsonl
 
 # Local supervised-fine-tuning dataset folders
 local_sft_*/
+
+# Locally combined teacher datasets
+local_teachers*.jsonl
