@@ -16,6 +16,16 @@ spec=importlib.util.spec_from_file_location("josue_holdout",HERE/"evaluate_holdo
 holdout=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(holdout)
 
+spec_v2=importlib.util.spec_from_file_location("josue_holdout_v2",HERE/"holdout_v2_contracts.py")
+holdout_v2=importlib.util.module_from_spec(spec_v2)
+spec_v2.loader.exec_module(holdout_v2)
+
+
+def run_case(case, answer):
+    if "-v2-" in case.get("id",""):
+        return holdout_v2.run_contract(case,answer)
+    return holdout.run_contract(case,answer)
+
 
 def extract_generation(output):
     """Current mlx_lm.generate CLI surrounds generations with ========== lines."""
@@ -42,7 +52,7 @@ def generate(model, prompt, adapter=None, max_tokens=512, timeout=240):
 
 def evaluate(cases, model, adapter, generator=generate, runner=None):
     if runner is None:
-        runner=holdout.run_contract
+        runner=run_case
     records=[]
     for case in cases:
         for variant, adapter_path in (("base",None),("lora",adapter)):
@@ -77,6 +87,8 @@ def main():
         p.error("Output file already exists; choose a different path")
     cases=[json.loads(x) for x in args.dataset.read_text(encoding="utf-8").splitlines()
            if x.strip()]
+    if len({case["id"] for case in cases})!=len(cases):
+        p.error("Duplicate benchmark IDs")
     rows=evaluate(cases,args.model,args.adapter)
     with args.output.open("x",encoding="utf-8") as fh:
         for row in rows:
