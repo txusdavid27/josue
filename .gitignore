@@ -65,3 +65,7 @@ htmlcov/
 *.safetensors
 *.onnx
 josue-proposals*.json
+
+# Local teacher-student experimentation outputs (may contain confidential code)
+student_results*.jsonl
+verification_results*.jsonl
