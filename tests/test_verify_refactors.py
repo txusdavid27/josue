@@ -22,6 +22,38 @@ class VerifierTests(unittest.TestCase):
         self.assertIn('return "REVIEW"', result)
         self.assertNotIn("class X", result)
 
+    def test_fenced_multiline_python_keeps_indentation(self):
+        fence = chr(96) * 3
+        source = ("def extract_ids(payload):\n"
+                  "    if payload is None:\n"
+                  "        return []\n"
+                  "    return list(payload['ids'])")
+        response = fence + "python\n" + source + "\n" + fence
+        self.assertEqual(verifier.unfence(response), source)
+        compile(verifier.unfence(response), "<check>", "exec")
+
+    def test_fenced_java_method_keeps_all_braces(self):
+        fence = chr(96) * 3
+        method = ('String decide(Request r, Instant now) {\n'
+                  '    if (r == null) {\n'
+                  '        return "INVALID";\n'
+                  '    }\n'
+                  '    return "REVIEW";\n'
+                  '}')
+        response = fence + "java\n" + method + "\n" + fence + "\nExplanation"
+        self.assertEqual(verifier.extract_method(response, "decide"), method)
+
+    def test_fenced_python_real_bug_compiles_but_fails_runtime_checks(self):
+        fence = chr(96) * 3
+        response = (fence + "python\n"
+                    "def extract_ids(payload):\n"
+                    "    if payload is None:\n"
+                    "        return []\n"
+                    "    ids = payload.get('ids', [])\n"
+                    "    return [id for id in ids if id not in result]\n" + fence)
+        # The syntactic verifier must not mistake this for a missing body.
+        compile(verifier.unfence(response), "<check>", "exec")
+
     def test_missing_method(self):
         with self.assertRaises(ValueError):
             verifier.extract_method("class X {}", "price")
