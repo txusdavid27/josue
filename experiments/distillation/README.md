@@ -145,3 +145,19 @@ PY
 ```
 
 No iniciar LoRA todavía. Faltan suficientes casos revisados, benchmark ampliado, y un chequeo de uso real de memoria en el dispositivo de entrenamiento.
+
+## Comparación MLX: base vs adaptador (primera prueba real)
+
+Con el modelo MLX de 3B y el adaptador LoRA ya entrenado y guardado localmente, compara **los mismos seis problemas** mediante la inferencia MLX a temperatura cero y los contratos Docker existentes:
+
+```bash
+source .venv-training/bin/activate
+python experiments/distillation/compare_mlx_holdout.py \
+  --model ./local_models/qwen2.5-coder-3b-4bit \
+  --adapter ./local_adapters/josue-smoke \
+  --output local_mlx_compare_smoke.jsonl
+```
+
+La herramienta utiliza `mlx_lm.generate` para ambas variantes, extrae el texto generado de la salida del CLI y delega las comprobaciones a `evaluate_holdout.run_contract()`, que **solo ejecuta código generado en Docker sin red**. Si no tienes Docker funcional, no considera ningún caso aprobado. No usa el benchmark para entrenar, solo para comparar. Cambia el nombre del archivo de salida en cada ejecución: no sobrescribe experimentos previos.
+
+Esto es un *smoke test* de dos iteraciones de LoRA: no esperes mejoras medibles. Cuidado: la comparación anterior de 2/6 con Ollama usa otro backend y posiblemente un formato distinto de pesos; la comparación justa es **MLX base vs MLX + LoRA** bajo el mismo ejecutor.
