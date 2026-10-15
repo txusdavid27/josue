@@ -77,3 +77,6 @@ preference_audit*.jsonl
 # Held-out benchmark outputs
 benchmark_*_baseline.jsonl
 benchmark_*_results.jsonl
+
+# Local supervised-fine-tuning dataset folders
+local_sft_*/
