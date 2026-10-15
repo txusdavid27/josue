@@ -86,3 +86,8 @@ local_teachers*.jsonl
 
 # Local MLX benchmark comparisons
 local_mlx_compare*.jsonl
+
+# Local AI artifacts
+/local_models/
+/local_adapters/
+/partida.jsonl
