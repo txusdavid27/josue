@@ -212,3 +212,38 @@ python experiments/distillation/prepare_sft.py \
 ```
 
 Si los 21 candidatos son aceptados, esperamos 17 ejemplos de entrenamiento y 4 de validación. Si alguno falla, el generador rechazará la ejecución. **Todavía no entrenar con este dataset**: queremos al menos 50–100 ejemplos variados revisados y un benchmark adicional independiente. Conserva el adaptador `josue-smoke` y su evaluación original.
+
+
+## JOSUÉ v0.7 — diversificación de 50 candidatos
+
+`teacher_diverse_v1.jsonl` incorpora **29 referencias propuestas** adicionales: 12 Java 17, 8 SQL SQLite y 9 Python. Junto con las 21 anteriores, son **50 candidatos**, todavía no 50 referencias aprobadas.
+
+El validador `diverse_contracts.py` ejecuta código Java/Python o consultas SQL sobre fixtures dentro de Docker con `--network none`, usuario no privilegiado y límites de recursos. Docker no es una frontera de seguridad perfecta; ejecutar únicamente en un entorno personal aislado, nunca con código no confiable de un repositorio corporativo.
+
+Antes de preparar el dataset:
+
+```bash
+python -m unittest discover -s tests -v
+python experiments/distillation/diverse_contracts.py --only all
+```
+
+Todos los 29 contratos deben reportar `passed`; si falta Docker o imágenes locales, **no** son válidos. SQL se evalúa con SQLite para comprobar semántica y lógica SQL básica, no con Oracle; las diferencias de dialecto quedan explícitamente fuera de alcance.
+
+Para combinar y verificar los 50 casos, usa nombres de salida nuevos:
+
+```bash
+python experiments/distillation/combine_teachers.py \
+  --inputs experiments/distillation/teacher_refactor_3.jsonl \
+           experiments/distillation/teacher_expansion_v1.jsonl \
+           experiments/distillation/teacher_failure_v1.jsonl \
+           experiments/distillation/teacher_diverse_v1.jsonl \
+  --output local_teachers_v07.jsonl
+
+python experiments/distillation/prepare_sft.py \
+  --teacher local_teachers_v07.jsonl \
+  --holdout experiments/distillation/benchmark_holdout_v1.jsonl \
+  --output-dir local_sft_v07_review \
+  --minimum 50
+```
+
+Si todos aprueban, se esperan 40 ejemplos de entrenamiento y 10 de validación. **No entrenar aún:** revisar los contratos, la calidad de los prompts, duplicados semánticos y especialmente el equilibrio Python/Java/SQL. El programa SFT usa ejemplos de código como respuesta para SQL; un segundo benchmark completamente nuevo sigue pendiente antes de comparar adaptadores. Ninguno de los prompts holdout se incorpora al dataset.

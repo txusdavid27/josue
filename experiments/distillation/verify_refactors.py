@@ -94,6 +94,12 @@ def extract_method(source, method):
 
 
 def evaluate(case, answer, docker="docker", timeout=45):
+    if case.startswith(("java-div-", "python-div-", "sql-div-")):
+        module_path = Path(__file__).with_name("diverse_contracts.py")
+        spec = importlib.util.spec_from_file_location("josue_diverse_contracts", module_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.verify(case, answer, docker=docker, timeout=timeout)
     if case.startswith("py-sft-"):
         module_path = Path(__file__).with_name("failure_contracts.py")
         spec = importlib.util.spec_from_file_location("josue_failure_contracts", module_path)
