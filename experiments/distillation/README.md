@@ -105,3 +105,43 @@ mlx_lm.lora --model /ruta/a/modelo-mlx-cuantizado \
 **El comando anterior es una orientación experimental, no una instrucción para iniciarlo todavía.** Con 8 GB unificados, un modelo de 3B puede quedarse sin memoria incluso usando cuantización; probar primero 0.5B–1.5B con límites de memoria adecuados o usar una máquina privada con más RAM. Un modelo disponible en Ollama no es automáticamente entrenable mediante MLX. Antes de iniciar cualquier entrenamiento, hay que revisar la licencia, memoria real y comandos vigentes de la versión instalada.
 
 Conservar `benchmark_holdout_v1.jsonl` exclusivamente para evaluación: **no entrenar con sus soluciones ni con las respuestas del benchmark**. Los reportes del modelo y las salidas SFT deben permanecer fuera de Git. Los fixtures existentes cubren casos representativos, no garantía formal de corrección.
+
+## Ampliación Teacher v0.4 (seis casos nuevos)
+
+`teacher_expansion_v1.jsonl` añade seis tareas **distintas del holdout** sobre validación de IDs, agrupación, decimales, cadenas, eventos y sanitización. Sus contratos están en `expansion_contracts.py` y se ejecutan únicamente en Docker por `verify_refactors.py`. No incluye las soluciones del benchmark reservado.
+
+Combina sin editar los archivos originales y genera el dataset demostrativo:
+
+```bash
+python experiments/distillation/combine_teachers.py \
+  --inputs experiments/distillation/teacher_refactor_3.jsonl \
+           experiments/distillation/teacher_expansion_v1.jsonl \
+  --output local_teachers_v1.jsonl
+
+python experiments/distillation/prepare_sft.py \
+  --teacher local_teachers_v1.jsonl \
+  --holdout experiments/distillation/benchmark_holdout_v1.jsonl \
+  --output-dir local_sft_v04_demo \
+  --demo
+```
+
+**Resultado esperado solo si todos los contratos Docker pasan:** 9 ejemplos aceptados, entrenamiento 7 / validación 2. Todavía es un ejercicio de preparación y los ejemplos requieren revisión humana para uso de producción. Sin Docker el generador no aceptará referencias.
+
+Para verificar explícitamente las seis referencias por separado:
+
+```bash
+python - <<'PY'
+import importlib.util, json
+from pathlib import Path
+path=Path('experiments/distillation/verify_refactors.py')
+spec=importlib.util.spec_from_file_location('verify_refactors',path)
+module=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+for line in Path('experiments/distillation/teacher_expansion_v1.jsonl').read_text().splitlines():
+    item=json.loads(line)
+    result=module.evaluate(item['id'], item['reference_solution'])
+    print(item['id'],result['status'])
+PY
+```
+
+No iniciar LoRA todavía. Faltan suficientes casos revisados, benchmark ampliado, y un chequeo de uso real de memoria en el dispositivo de entrenamiento.
