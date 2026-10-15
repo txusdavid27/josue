@@ -189,3 +189,26 @@ El resultado se guarda en `local_experiments/josue-lora-smoke-001.json` y no pue
 El archivo de registro queda excluido de Git deliberadamente. Para reproducibilidad rigurosa futura guardaremos hashes y versión del modelo base, entorno Python/MLX y reportes comparables; **el registro v0.5 aún no identifica completamente los pesos base y no debe presentarse como reproducción perfecta**. Guarda una copia privada de los adaptadores y datasets, porque los hashes por sí solos no permiten reconstruirlos.
 
 El experimento smoke fue de 2 iteraciones con 7 ejemplos y obtuvo 3/6 tanto en MLX base como en LoRA: no hay evidencia de mejora funcional todavía.
+
+
+## JOSUÉ v0.6 — candidatos Teacher orientados a fallos
+
+El archivo `teacher_failure_v1.jsonl` añade **12 candidatos** y `failure_contracts.py` sus pruebas Docker. Cubren entradas ausentes, orden, inmutabilidad, validación numérica estricta, fechas, rutas relativas y combinaciones de registros. Se han separado de los seis prompts holdout por ID y texto; eso NO prueba ausencia de filtración semántica.
+
+Los nuevos candidatos necesitan validación real en Docker y revisión humana. Desde la nueva rama:
+
+```bash
+python experiments/distillation/combine_teachers.py \
+  --inputs experiments/distillation/teacher_refactor_3.jsonl \
+           experiments/distillation/teacher_expansion_v1.jsonl \
+           experiments/distillation/teacher_failure_v1.jsonl \
+  --output local_teachers_v06.jsonl
+
+python experiments/distillation/prepare_sft.py \
+  --teacher local_teachers_v06.jsonl \
+  --holdout experiments/distillation/benchmark_holdout_v1.jsonl \
+  --output-dir local_sft_v06_review \
+  --minimum 21
+```
+
+Si los 21 candidatos son aceptados, esperamos 17 ejemplos de entrenamiento y 4 de validación. Si alguno falla, el generador rechazará la ejecución. **Todavía no entrenar con este dataset**: queremos al menos 50–100 ejemplos variados revisados y un benchmark adicional independiente. Conserva el adaptador `josue-smoke` y su evaluación original.
