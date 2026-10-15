@@ -65,3 +65,43 @@ python experiments/distillation/evaluate_holdout.py \
 El evaluador no invoca servicios de pago. Cada candidato se compila/prueba exclusivamente dentro de un contenedor sin red, sin capacidades y con límites de recursos. Los informes se quedan locales y se excluyen de Git. Si el motor de Docker o alguna imagen no está disponible, el caso se registra como no aprobado (nunca se confunde con éxito). No ejecutar código generado en el Mac corporativo; un contenedor Docker no garantiza aislamiento perfecto.
 
 El benchmark es una **primera línea base pequeña**, no una medida definitiva de inteligencia o robustez. Conserva sus casos sin modificarlos al comparar versiones; cualquier ampliación debe crear una versión nueva del benchmark. Antes de entrenar deberemos ejecutar también las soluciones de referencia de este conjunto y ampliar las pruebas con propiedades y casos extremos.
+
+## Preparación SFT para Apple Silicon (sin entrenar todavía)
+
+`prepare_sft.py` construye `train.jsonl` y `valid.jsonl` en formato de conversación compatible con MLX-LM. **Ejecuta de nuevo** el verificador Docker para cada referencia Teacher, descarta ejemplos duplicados y comparaciones exactas con el benchmark holdout; no acepta referencias no verificadas.
+
+### Primera prueba de datos con los 3 ejemplos
+
+```bash
+python experiments/distillation/prepare_sft.py \
+  --teacher experiments/distillation/teacher_refactor_3.jsonl \
+  --holdout experiments/distillation/benchmark_holdout_v1.jsonl \
+  --output-dir local_sft_demo \
+  --demo
+```
+
+Es normal obtener solo **2 ejemplos de entrenamiento y 1 de validación**. Esto verifica únicamente el formato del pipeline, **no constituye datos suficientes para un ajuste útil**. La salida incluye un manifiesto y una auditoría local. Sin Docker no se generan datos de entrenamiento: falla cerrado.
+
+Para preparar un dataset sin `--demo` necesitas al menos 20 soluciones verificadas y distintos casos; se recomienda ampliar a 50–100 y reservar un conjunto de validación. Es una barrera operativa, no una garantía estadística.
+
+### Preparación futura de MLX-LoRA (no ejecutar hasta comprobar recursos)
+
+Requisitos: Apple Silicon, Python compatible con la versión de MLX-LM instalada, RAM suficiente, modelo compatible **en formato MLX**, no el archivo GGUF de Ollama. MLX-LM documenta:
+
+```bash
+python -m pip install "mlx-lm[train]"
+mlx_lm.lora --help
+```
+
+Con un modelo MLX cuantizado local validado y un dataset suficientemente amplio:
+
+```bash
+mlx_lm.lora --model /ruta/a/modelo-mlx-cuantizado \
+  --train --data /ruta/al/dataset_sft \
+  --batch-size 1 --iters 10 \
+  --adapter-path /ruta/a/adapters-prueba
+```
+
+**El comando anterior es una orientación experimental, no una instrucción para iniciarlo todavía.** Con 8 GB unificados, un modelo de 3B puede quedarse sin memoria incluso usando cuantización; probar primero 0.5B–1.5B con límites de memoria adecuados o usar una máquina privada con más RAM. Un modelo disponible en Ollama no es automáticamente entrenable mediante MLX. Antes de iniciar cualquier entrenamiento, hay que revisar la licencia, memoria real y comandos vigentes de la versión instalada.
+
+Conservar `benchmark_holdout_v1.jsonl` exclusivamente para evaluación: **no entrenar con sus soluciones ni con las respuestas del benchmark**. Los reportes del modelo y las salidas SFT deben permanecer fuera de Git. Los fixtures existentes cubren casos representativos, no garantía formal de corrección.
