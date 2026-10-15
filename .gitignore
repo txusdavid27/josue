@@ -69,3 +69,7 @@ josue-proposals*.json
 # Local teacher-student experimentation outputs (may contain confidential code)
 student_results*.jsonl
 verification_results*.jsonl
+
+# Locally produced preference candidates and audit trails
+dpo_candidates*.jsonl
+preference_audit*.jsonl
