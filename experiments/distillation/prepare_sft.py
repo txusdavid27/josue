@@ -82,6 +82,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--teacher", type=Path, required=True)
     parser.add_argument("--holdout", type=Path, default=HERE/"benchmark_holdout_v1.jsonl")
+    parser.add_argument("--additional-holdout", type=Path, action="append", default=[],
+                        help="Extra holdout datasets excluded from SFT (may repeat)")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--minimum", type=int, default=20)
     parser.add_argument("--seed", type=int, default=42)
@@ -89,12 +91,17 @@ def main():
     args = parser.parse_args()
     if not args.teacher.is_file() or not args.holdout.is_file():
         parser.error("Teacher or holdout dataset not found")
+    if any(not path.is_file() for path in args.additional_holdout):
+        parser.error("Additional holdout not found")
     if args.minimum < 2:
         parser.error("--minimum must be >= 2")
     if args.output_dir.exists():
         parser.error("Output directory exists; choose a new name to avoid overwriting data")
     verifier = load_module()
-    train, valid, audit = prepare(rows(args.teacher), rows(args.holdout),
+    excluded = rows(args.holdout)
+    for path in args.additional_holdout:
+        excluded.extend(rows(path))
+    train, valid, audit = prepare(rows(args.teacher), excluded,
                                    verifier.evaluate, minimum=args.minimum,
                                    seed=args.seed, demo=args.demo)
     args.output_dir.mkdir(parents=True)
@@ -106,6 +113,7 @@ def main():
         "train_count": len(train), "valid_count": len(valid),
         "seed": args.seed, "teacher": str(args.teacher),
         "holdout": str(args.holdout),
+        "additional_holdout": [str(p) for p in args.additional_holdout],
         "verification": "docker_contract_passed",
         "training_performed": False,
     }])
