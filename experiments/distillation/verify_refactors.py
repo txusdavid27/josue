@@ -66,13 +66,14 @@ public class Candidate {
 
 
 def unfence(code):
+    """Extract one Markdown code fence without truncating multiline code."""
     code = code.strip()
     fence = chr(96) * 3
-    if code.startswith(fence):
-        code = re.sub(r"^.{3}[^\n]*\n", "", code)
-        code = re.sub(r"\n.{3}[\s\S]*$", "", code).strip()
-    return code
-
+    expression = (r"(?m)^" + re.escape(fence)
+                  + r"[^\r\n]*\r?\n([\s\S]*?)\r?\n"
+                  + re.escape(fence) + r"[ \t]*(?=\r?\n|$)")
+    match = re.search(expression, code)
+    return match.group(1).strip() if match else code
 
 def extract_method(source, method):
     code = unfence(source)
