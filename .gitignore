@@ -80,3 +80,14 @@ benchmark_*_results.jsonl
 
 # Local supervised-fine-tuning dataset folders
 local_sft_*/
+
+# Locally combined teacher datasets
+local_teachers*.jsonl
+
+# Local MLX benchmark comparisons
+local_mlx_compare*.jsonl
+
+# Local AI artifacts
+/local_models/
+/local_adapters/
+/partida.jsonl

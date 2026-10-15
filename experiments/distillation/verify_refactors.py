@@ -2,6 +2,7 @@
 No student code runs on the host. Use only a dedicated machine for untrusted code.
 """
 import argparse
+import importlib.util
 import json
 import re
 import shutil
@@ -93,6 +94,12 @@ def extract_method(source, method):
 
 
 def evaluate(case, answer, docker="docker", timeout=45):
+    if case.startswith("py-teacher-"):
+        module_path = Path(__file__).with_name("expansion_contracts.py")
+        spec = importlib.util.spec_from_file_location("josue_expansion_contracts", module_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.verify(case, answer, docker=docker, timeout=timeout)
     if case not in set(JAVA) | {"python-refactor-02"}:
         return {"status":"unsupported", "passed":False}
     if shutil.which(docker) is None:
