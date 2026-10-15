@@ -49,3 +49,19 @@ python experiments/distillation/build_preference_pairs.py \
 El generador vuelve a ejecutar los contratos **tanto para Teacher como para Student**. Solo crea un candidato si la referencia termina con `passed` y la respuesta de Qwen falla mediante `failed` o `syntax_or_extraction_error`. Un contenedor indisponible, un timeout o una referencia fallida excluyen el par; todo queda en el archivo de auditoría.
 
 Los registros contienen `prompt`, `chosen`, `rejected` y metadatos con `review_required: true`. Son **candidatos** para revisión humana, no datos automáticamente aprobados ni un entrenamiento DPO ya ejecutado. Estas pruebas representan una cobertura limitada, no una prueba de seguridad o equivalencia completa. No subir los resultados al repositorio.
+
+## Benchmark reservado (holdout v1)
+
+El archivo `benchmark_holdout_v1.jsonl` contiene **seis problemas distintos** de los tres ejercicios Teacher–Student iniciales: cuatro Python y dos Java 17. No uses sus prompts, salidas ni fixtures como datos SFT/DPO: su función es comparar el modelo original y el ajustado bajo las mismas condiciones.
+
+Con las imágenes locales de Docker previamente descargadas y Ollama corriendo:
+
+```bash
+python experiments/distillation/evaluate_holdout.py \
+  --model qwen2.5-coder:3b \
+  --output benchmark_qwen3b_baseline.jsonl
+```
+
+El evaluador no invoca servicios de pago. Cada candidato se compila/prueba exclusivamente dentro de un contenedor sin red, sin capacidades y con límites de recursos. Los informes se quedan locales y se excluyen de Git. Si el motor de Docker o alguna imagen no está disponible, el caso se registra como no aprobado (nunca se confunde con éxito). No ejecutar código generado en el Mac corporativo; un contenedor Docker no garantiza aislamiento perfecto.
+
+El benchmark es una **primera línea base pequeña**, no una medida definitiva de inteligencia o robustez. Conserva sus casos sin modificarlos al comparar versiones; cualquier ampliación debe crear una versión nueva del benchmark. Antes de entrenar deberemos ejecutar también las soluciones de referencia de este conjunto y ampliar las pruebas con propiedades y casos extremos.
