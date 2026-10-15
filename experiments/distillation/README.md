@@ -161,3 +161,31 @@ python experiments/distillation/compare_mlx_holdout.py \
 La herramienta utiliza `mlx_lm.generate` para ambas variantes, extrae el texto generado de la salida del CLI y delega las comprobaciones a `evaluate_holdout.run_contract()`, que **solo ejecuta código generado en Docker sin red**. Si no tienes Docker funcional, no considera ningún caso aprobado. No usa el benchmark para entrenar, solo para comparar. Cambia el nombre del archivo de salida en cada ejecución: no sobrescribe experimentos previos.
 
 Esto es un *smoke test* de dos iteraciones de LoRA: no esperes mejoras medibles. Cuidado: la comparación anterior de 2/6 con Ollama usa otro backend y posiblemente un formato distinto de pesos; la comparación justa es **MLX base vs MLX + LoRA** bajo el mismo ejecutor.
+
+
+## Registro local de experimentos v0.5
+
+Para conservar el experimento exitoso con MLX 3B + LoRA, sin subir pesos ni salidas privadas:
+
+```bash
+python experiments/distillation/experiment_registry.py record \
+  --id josue-lora-smoke-001 \
+  --model-dir local_models/qwen2.5-coder-3b-4bit \
+  --adapter-dir local_adapters/josue-smoke \
+  --train-data local_sft_v04_demo/train.jsonl \
+  --valid-data local_sft_v04_demo/valid.jsonl \
+  --benchmark experiments/distillation/benchmark_holdout_v1.jsonl \
+  --results local_mlx_compare_smoke.jsonl \
+  --output-dir local_experiments \
+  --iterations 2 \
+  --layers 4 \
+  --batch-size 1 \
+  --max-seq-length 512 \
+  --learning-rate 1e-5
+```
+
+El resultado se guarda en `local_experiments/josue-lora-smoke-001.json` y no puede sobrescribirse con el mismo ID. Registra huellas SHA-256, recuentos de ejemplos y resultados agregados de ambos modelos (base y adaptador); comprueba que el benchmark y los casos evaluados coincidan. Las opciones de entrenamiento se **declaran por el operador**, no se extraen ni verifican del log de MLX. El script no copia archivos de pesos, prompts, respuestas ni rutas completas al manifiesto.
+
+El archivo de registro queda excluido de Git deliberadamente. Para reproducibilidad rigurosa futura guardaremos hashes y versión del modelo base, entorno Python/MLX y reportes comparables; **el registro v0.5 aún no identifica completamente los pesos base y no debe presentarse como reproducción perfecta**. Guarda una copia privada de los adaptadores y datasets, porque los hashes por sí solos no permiten reconstruirlos.
+
+El experimento smoke fue de 2 iteraciones con 7 ejemplos y obtuvo 3/6 tanto en MLX base como en LoRA: no hay evidencia de mejora funcional todavía.

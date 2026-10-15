@@ -91,3 +91,6 @@ local_mlx_compare*.jsonl
 /local_models/
 /local_adapters/
 /partida.jsonl
+
+# Private experiment registry records
+/local_experiments/
