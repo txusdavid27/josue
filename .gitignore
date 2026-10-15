@@ -83,3 +83,6 @@ local_sft_*/
 
 # Locally combined teacher datasets
 local_teachers*.jsonl
+
+# Local MLX benchmark comparisons
+local_mlx_compare*.jsonl
