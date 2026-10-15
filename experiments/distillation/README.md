@@ -1,0 +1,35 @@
+# JOSUÉ v0.3 — Validación de refactorización
+
+Este experimento compara respuestas de Qwen con **contratos ejecutables**, no con coincidencias de palabras ni puntuaciones heurísticas.
+
+## Entradas
+Conserva `student_results.jsonl` generado por `evaluate_ollama.py` en tu Mac; el archivo puede contener código del modelo y no se sube automáticamente al repositorio. El nuevo script reconoce exclusivamente tres IDs: `java-refactor-01`, `python-refactor-02` y `java-refactor-03`.
+
+## Requisitos
+- Python 3.10+.
+- Docker Desktop o motor Docker local. Prepara las imágenes una sola vez mientras tengas internet:
+  `docker pull python:3.11-alpine`
+  `docker pull eclipse-temurin:17-jdk`
+- Tras descargarlas, el evaluador no necesita llamadas a APIs de IA ni servicios de pago. El comando `docker run` desactiva la red del contenedor.
+- La máquina deberá poder ejecutar contenedores Linux. Si Docker no existe, el evaluador **no ejecuta código** y devuelve `not_run_no_docker`, nunca aprobado.
+
+## Ejecutar
+
+```bash
+python -m unittest discover -s tests -v
+python experiments/distillation/verify_refactors.py \
+  --results student_results.jsonl \
+  --output verification_results.jsonl
+```
+
+El archivo de salida contiene, por ejercicio, `status`, `passed`, código de salida y un extracto de stderr/stdout. Usa un nombre de salida nuevo cada vez: la herramienta no sobrescribe un informe anterior.
+
+## Seguridad y límites
+
+La ejecución está restringida por `--network none`, `--read-only`, usuario no privilegiado, eliminación de capacidades, límites de memoria/procesos/CPU y duración. El código generado **solo** se compila/ejecuta dentro del contenedor. Docker no es una frontera de seguridad perfecta: ejecutar únicamente en un equipo dedicado, no en el portátil corporativo ni sobre proyectos sensibles. No se montan directorios de código personal ni el socket de Docker dentro de los contenedores.
+
+Las pruebas cubren casos de contrato representativos, no equivalencia formal. Los métodos Java se extraen de la respuesta y se prueban contra records/fixtures definidos en el verificador. Respuestas con estructuras incompatibles fallan la extracción o compilación. Las puntuaciones anteriores (5/5, 2/5, 5/5) no son resultados de estas pruebas.
+
+## Próximo paso
+
+Ampliar fixtures, introducir pruebas de propiedades y revisores de seguridad, validar referencias Teacher y construir pares DPO solo cuando haya evidencia reproducible. No entrenar con etiquetas calculadas únicamente por heurísticas de texto.
