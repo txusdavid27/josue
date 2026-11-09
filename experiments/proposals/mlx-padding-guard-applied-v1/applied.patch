@@ -1,0 +1,26 @@
+--- a/mlx_lm/tuner/trainer.py
++++ b/mlx_lm/tuner/trainer.py
+@@ -92,7 +92,7 @@
+     logits = model(inputs)
+ 
+     steps = mx.arange(1, targets.shape[1] + 1)
+-    mask = mx.logical_and(steps >= lengths[:, 0:1], steps <= lengths[:, 1:])
++    mask = mx.logical_and(steps >= lengths[:, 0:1], steps < lengths[:, 1:])
+ 
+     ce = nn.losses.cross_entropy(logits, targets) * mask
+     ntoks = mask.sum()
+@@ -148,6 +148,14 @@
+             else:
+                 offsets = [0] * len(batch)
+             lengths = [len(x) for x in batch]
++            # JOSUE local fix: every example must retain a causal target.
++            if any(
++                min(length, max_seq_length) <= max(1, offset)
++                for offset, length in zip(offsets, lengths)
++            ):
++                raise ValueError(
++                    "JOSUE: example has no supervised targets after truncation"
++                )
+             if max(lengths) > max_seq_length:
+                 rprint(
+                     f"[WARNING] Some sequences are longer than {max_seq_length} tokens. "

@@ -94,3 +94,16 @@ local_mlx_compare*.jsonl
 
 # Private experiment registry records
 /local_experiments/
+
+# Private append-only Autopilot journals and local summaries
+/local_autopilot/
+
+# Local dependency patch backups and receipts
+/local_patches/
+
+# Private TONY voice: reference recording, learned profile, phrase audio, logs
+/local_voice/
+
+# Optional isolated OpenJarvis runtime and private records
+/.venv-openjarvis/
+/local_openjarvis/

@@ -1,0 +1,31 @@
+--- functional_compare.original.py
++++ functional_compare.py
+@@ -26,7 +26,7 @@
+ FOLDER = 'local_autopilot/functional-nullability-smoke-v1'
+ PROPOSAL = 'experiments/proposals/nullability-functional-v1/'
+ PROMPTS = PROPOSAL+'prompts.jsonl'
+-PIN = PROPOSAL+'execution-pin.json'
++PIN = PROPOSAL+'execution-pin-v2.json'
+ MIB = 1024**2
+ WALL = 600
+ RSS = 4096*MIB
+@@ -190,10 +190,15 @@
+                 require(time.monotonic() < deadline,'Functional wall-clock budget exhausted')
+                 try:
+                     current = resident_bytes(proc.pid)
+-                except (OSError,RuntimeError):
+-                    if proc.poll() is not None:
+-                        break
+-                    raise
++                except (OSError,RuntimeError) as observation_error:
++                    # proc_pidinfo may lose a terminating process before waitpid
++                    # sees its exit. Confirm termination within 50 ms; never
++                    # treat unreadable RAM on a live worker as zero usage.
++                    try:
++                        proc.wait(timeout=0.05)
++                    except subprocess.TimeoutExpired:
++                        raise observation_error
++                    break
+                 peak = max(peak,current)
+                 require(current <= ram_limit,'Functional RSS watchdog exceeded')
+                 require(output_bytes(folder) <= STORAGE-131072,'Functional storage budget exceeded')

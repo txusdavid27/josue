@@ -1,0 +1,10 @@
+{
+  "seconds": 60,
+  "cycles": 2,
+  "ram_mb": 256,
+  "storage_mb": 16,
+  "input_mb": 8,
+  "consecutive_errors": 2,
+  "no_improvement": 1,
+  "external_spend": 0
+}

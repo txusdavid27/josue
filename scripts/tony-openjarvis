@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Reuse Tony's voice environment. Keep model and sidecar processes separate.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OJ="$ROOT/.venv-openjarvis/bin/python"
+MODEL="${TONY_MODEL:-$ROOT/local_models/qwen2.5-coder-3b-4bit}"
+ADAPTER="${TONY_ADAPTER:-$ROOT/local_adapters/josue-v08-20iters}"
+MODEL_PID=""
+OJ_PID=""
+cleanup() {
+  [ -z "$OJ_PID" ] || kill "$OJ_PID" 2>/dev/null || true
+  [ -z "$MODEL_PID" ] || kill "$MODEL_PID" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+PYTHONPATH="$ROOT/src" "$OJ" -m josue.openjarvis_bridge check
+mkdir -p "$ROOT/local_openjarvis"
+if ! curl -fsS --max-time 1 http://127.0.0.1:8765/v1/models >/dev/null 2>&1; then
+  "$ROOT/.venv-training/bin/mlx_lm.server" --model "$MODEL" --adapter-path "$ADAPTER" \
+    --host 127.0.0.1 --port 8765 > "$ROOT/local_openjarvis/mlx.log" 2>&1 &
+  MODEL_PID=$!
+fi
+for _ in $(seq 1 90); do
+  curl -fsS --max-time 1 http://127.0.0.1:8765/v1/models >/dev/null 2>&1 && break
+  [ -z "$MODEL_PID" ] || kill -0 "$MODEL_PID" 2>/dev/null || { echo 'MLX stopped; see local_openjarvis/mlx.log' >&2; exit 2; }
+  sleep 1
+done
+curl -fsS --max-time 2 http://127.0.0.1:8765/v1/models >/dev/null
+if curl -fsS --max-time 1 http://127.0.0.1:8766/josue/health >/dev/null 2>&1; then
+  echo 'Port 8766 is already in use; stop the previous pilot first.' >&2; exit 2
+fi
+PYTHONPATH="$ROOT/src" "$OJ" -m josue.openjarvis_bridge serve --root "$ROOT" > "$ROOT/local_openjarvis/sidecar.log" 2>&1 &
+OJ_PID=$!
+for _ in $(seq 1 30); do
+  curl -fsS --max-time 1 http://127.0.0.1:8766/josue/health >/dev/null 2>&1 && break
+  kill -0 "$OJ_PID" 2>/dev/null || { echo 'OpenJarvis stopped; see local_openjarvis/sidecar.log' >&2; exit 2; }
+  sleep 1
+done
+curl -fsS --max-time 2 http://127.0.0.1:8766/josue/health >/dev/null
+"$ROOT/scripts/tony" --backend openjarvis "$@"

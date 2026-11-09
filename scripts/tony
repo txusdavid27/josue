@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Start JOSUÉ in voice mode (nickname TONY).
+#   scripts/tony                  always listening; say "Tony" to wake him up
+#   scripts/tony --text           keyboard chat with the same model and clock
+#   scripts/tony --backend ollama --model qwen2.5-coder:3b
+# Environment overrides: TONY_PYTHON, TONY_MODEL, TONY_ADAPTER, TONY_MLX_PORT, TONY_VOICE_DIR
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PORT="${TONY_MLX_PORT:-8765}"
+MODEL="${TONY_MODEL:-$ROOT/local_models/qwen2.5-coder-3b-4bit}"
+ADAPTER="${TONY_ADAPTER:-$ROOT/local_adapters/josue-v08-20iters}"
+MLX_SERVER="$ROOT/.venv-training/bin/mlx_lm.server"
+VOICE_PYTHON="${TONY_PYTHON:-python3}"
+LOG_DIR="${TONY_VOICE_DIR:-$ROOT/local_voice}"
+
+if ! "$VOICE_PYTHON" -c "import TTS, faster_whisper, sounddevice" 2>/dev/null; then
+  echo "[Error] $VOICE_PYTHON cannot import TTS, faster_whisper and sounddevice." >&2
+  echo "        Set TONY_PYTHON to the Python 3.9-3.11 that has the voice stack installed." >&2
+  exit 2
+fi
+
+SERVER_PID=""
+cleanup() { [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true; }
+trap cleanup EXIT INT TERM
+
+if [[ " $* " != *" --backend ollama "* ]] && [[ " $* " != *" --backend=ollama "* ]] && \
+   [[ " $* " != *" --backend openjarvis "* ]] && [[ " $* " != *" --backend=openjarvis "* ]]; then
+  if ! curl -s -m 1 "http://127.0.0.1:$PORT/v1/models" >/dev/null; then
+    [ -x "$MLX_SERVER" ] || { echo "[Error] $MLX_SERVER not found." >&2; exit 2; }
+    mkdir -p "$LOG_DIR"
+    echo "Starting JOSUÉ model (MLX + adapter $(basename "$ADAPTER")) on 127.0.0.1:$PORT..."
+    "$MLX_SERVER" --model "$MODEL" --adapter-path "$ADAPTER" --host 127.0.0.1 --port "$PORT" \
+      --log-level WARNING >"$LOG_DIR/mlx_server.log" 2>&1 &
+    SERVER_PID=$!
+    for _ in $(seq 1 90); do
+      curl -s -m 1 "http://127.0.0.1:$PORT/v1/models" >/dev/null && break
+      kill -0 "$SERVER_PID" 2>/dev/null || { echo "[Error] MLX server stopped; see $LOG_DIR/mlx_server.log" >&2; exit 2; }
+      sleep 1
+    done
+  fi
+  set -- --url "http://127.0.0.1:$PORT" "$@"
+fi
+
+PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$VOICE_PYTHON" -m "${TONY_MODULE:-josue.voice}" "$@"

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-11-08",
+  "local_head": "6338f59ec5ab74b0c56f40e91987ab0ff764b43c",
+  "branch": "feat/autopilot-v0.9",
+  "github_repository": "txusdavid27/josue",
+  "github_visibility_verified": "private",
+  "autopilot_branch_on_remote_verified": false,
+  "inventory": [
+    {
+      "path": "src/josue/autopilot",
+      "files_without_cache": 22,
+      "bytes_without_cache": 217638,
+      "tracked_files": 0
+    },
+    {
+      "path": "src/josue/voice",
+      "files_without_cache": 12,
+      "bytes_without_cache": 104622,
+      "tracked_files": 0
+    },
+    {
+      "path": "experiments/proposals",
+      "files_without_cache": 25,
+      "bytes_without_cache": 113635,
+      "tracked_files": 0
+    },
+    {
+      "path": "local_adapters",
+      "files_without_cache": 15,
+      "bytes_without_cache": 33299477,
+      "tracked_files": 0
+    },
+    {
+      "path": "local_autopilot",
+      "files_without_cache": 363,
+      "bytes_without_cache": 906233,
+      "tracked_files": 0
+    },
+    {
+      "path": "local_experiments",
+      "files_without_cache": 1,
+      "bytes_without_cache": 1470,
+      "tracked_files": 0
+    },
+    {
+      "path": "local_voice",
+      "files_without_cache": 601,
+      "bytes_without_cache": 130223696,
+      "tracked_files": 0
+    },
+    {
+      "path": "local_sft_nullability_v1",
+      "files_without_cache": 5,
+      "bytes_without_cache": 120135,
+      "tracked_files": 0
+    },
+    {
+      "path": "local_patches",
+      "files_without_cache": 3,
+      "bytes_without_cache": 13476,
+      "tracked_files": 0
+    }
+  ],
+  "memory_database": {
+    "path": "~/.josue/memory.sqlite3",
+    "exists": true
+  },
+  "off_machine_backup_of_recent_work": "NOT VERIFIED; current development paths are untracked",
+  "remote_files_written": false,
+  "packages_installed": false
+}

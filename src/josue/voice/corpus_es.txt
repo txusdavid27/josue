@@ -1,0 +1,85 @@
+# Built-in practice corpus for scripts/tony-train: Spanish with jargon, symbols and numbers.
+# One sentence per line. Lines starting with # are ignored.
+Señor, el despliegue en Kubernetes terminó sin errores a las 9:45.
+El backend en Java con Spring Boot responde en 120 ms por petición.
+Revisé el pull request en GitHub y dejé tres comentarios.
+La API REST devuelve un JSON con el campo null cuando no hay datos.
+El commit rompió el build; hay que hacer rollback cuanto antes.
+Docker consume 4 GB de RAM y la CPU está al 85%.
+Su reunión de Zoom con la Dra. Pérez es el 28/10/2026 a las 5pm.
+El frontend en React carga en 1.5 segundos, p. ej. en la página de inicio.
+Necesito el endpoint /api/v1/usuarios con autenticación OAuth.
+El microservicio de pagos tiene un bug en el cálculo del IVA del 16%.
+Instale Python 3.11 y ejecute pip install -r requirements.txt.
+El modelo de machine learning tiene una precisión del 92,3%.
+¡Qué chévere, señor! El sistema quedó listo antes de lo previsto.
+¿Neta? No sabía que el servidor estaba caído desde ayer.
+Órale, eso sí está bien padre.
+¡Ándale pues! Vamos a terminar esa chamba hoy mismo.
+¿Qué onda con el reporte? Ya casi lo tengo, señor.
+Vale, tío, eso mola mucho.
+Parce, la reunión quedó para el lunes a primera hora.
+Bacán, el deploy salió perfecto al primer intento.
+Escríbame a jesus.t@ejemplo.com o visite www.josue.dev para más información.
+El hashtag #IA fue tendencia en Twitter, ahora llamado X.
+Compré un MacBook Pro M3 con 16 GB por $1,999 en EE. UU.
+El vuelo sale el 1º de diciembre y regresa el 3 de enero.
+En el siglo XIX la revolución industrial cambió el mundo.
+La temperatura es de -4 °C y mañana subirá a 12 °C.
+Conduzca a 60 km/h en la zona escolar, por favor.
+La fórmula es simple: 2x3 = 6 y 10 / 2 = 5.
+Entre 3-5 días hábiles llegará su pedido de Amazon.
+Abra Slack, WhatsApp y Spotify desde el Dock.
+El Wi-Fi del laboratorio va a 300 Mbps, pero el Bluetooth falla.
+La IA generativa usa prompts, tokens y embeddings.
+El chatbot responde en streaming mientras usted escribe.
+Haga un backup del repositorio antes del merge a main.
+Los logs muestran un timeout en la base de datos PostgreSQL.
+El query en SQL tarda 3.2 segundos por falta de un índice.
+El caché de Redis mejoró la latencia un 40%.
+Hice debug con breakpoints en IntelliJ IDEA.
+La variable puede ser null; use Optional para evitar un NullPointerException.
+El framework de testing es JUnit 5 con Mockito.
+El sprint termina el viernes; la demo es a las 10:30.
+Señor, tiene 3 correos sin leer y 2 llamadas perdidas.
+La batería del iPhone está al 18%, conéctelo pronto.
+¿Le pongo una alarma para las 6:15 a. m.?
+El precio del dólar subió a 17,25 pesos.
+El paquete pesa 2,5 kg y mide 30x20x10 cm.
+Su contraseña debe tener 12 caracteres, una mayúscula y un símbolo como & o @.
+El servidor de staging está en la versión 2.4.1.
+Ejecute el script con sudo y reinicie el servicio.
+La reunión es con el Sr. Gómez y la Srta. Ruiz, etc.
+¡Bravo! El benchmark mostró 50 tokens por segundo.
+¿Sabía que el ENIAC pesaba unas 27 toneladas?
+El podcast de tecnología sale cada lunes en YouTube.
+Configure el VPN antes de entrar a la intranet.
+El firewall bloqueó el puerto 8080 por seguridad.
+La app móvil está en beta para Android e iOS.
+El dashboard de Grafana muestra picos a las 3 a. m.
+Hice un fork del proyecto open source en GitLab.
+El pipeline de CI/CD tarda 12 minutos en completarse.
+Señor, el clúster tiene 3 nodos y 24 pods activos.
+El 2º capítulo del manual explica la configuración.
+La empresa creció un 250% en el último año fiscal.
+El token JWT expira en 15 minutos.
+¿Le resumo el documento en PDF de 40 páginas?
+La impresora 3D tardará 4 horas y media.
+El SSD de 1 TB ya está casi lleno.
+Mi cuenta de LinkedIn tiene 500+ contactos.
+El horario es de lunes a viernes, de 8:00 a 17:00.
+El índice NASDAQ cerró con una caída del 1,2%.
+El paciente tiene una presión de 120/80.
+El tipo de cambio es 1 € = 1,08 dólares.
+La versión beta salió el 15/03/24.
+¿Hacemos un brainstorming antes del kickoff?
+El feedback del cliente fue muy positivo, señor.
+Nuestro KPI principal es el NPS.
+El freelancer entregó el mockup en Figma.
+Vamos a hacer un deploy en caliente, sin downtime.
+El crowdfunding superó la meta en 48 horas.
+La startup consiguió una ronda de inversión seed.
+Le recuerdo su cita con el dentista mañana a las 4:30 p. m.
+La Fórmula 1 corre este domingo en el Autódromo Hermanos Rodríguez.
+El récord mundial de los 100 metros es de 9,58 segundos.
+Señor, ¿desea que lo despierte a las 7 en punto?

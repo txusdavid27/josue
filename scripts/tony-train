@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Automatic, offline pronunciation training for TONY's voice.
+#   scripts/tony-train               until Ctrl+C
+#   scripts/tony-train --hours 8     overnight
+#   scripts/tony-train --no-generate only the built-in corpus (no model server)
+# Results: local_voice/entrenamiento/ (estado.json, registro.jsonl); learned spellings
+# go to local_voice/tony_pronunciacion.json, which TONY reloads on every answer.
+set -euo pipefail
+TONY_MODULE=josue.voice.train exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/tony" "$@"

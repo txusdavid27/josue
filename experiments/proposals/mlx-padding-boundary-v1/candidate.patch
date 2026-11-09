@@ -1,0 +1,11 @@
+--- a/mlx_lm/tuner/trainer.py
++++ b/mlx_lm/tuner/trainer.py
+@@ -92,7 +92,7 @@
+     logits = model(inputs)
+ 
+     steps = mx.arange(1, targets.shape[1] + 1)
+-    mask = mx.logical_and(steps >= lengths[:, 0:1], steps <= lengths[:, 1:])
++    mask = mx.logical_and(steps >= lengths[:, 0:1], steps < lengths[:, 1:])
+ 
+     ce = nn.losses.cross_entropy(logits, targets) * mask
+     ntoks = mask.sum()
