@@ -25,6 +25,22 @@ Para volver a verificar una copia:
 
 Si la copia se publica en fragmentos binarios de un repositorio privado, primero hay que reconstruir `snapshot.enc` concatenando los fragmentos en el orden del manifiesto remoto. Se verifican hashes de fragmentos y archivo completo antes de usar el comando anterior. El inventario y los recibos remotos no contienen la clave.
 
+### Recuperación real desde GitHub
+
+Con Python 3.12 o posterior y OpenSSL disponibles, y después de autenticarte en tu cuenta GitHub privada:
+
+```bash
+git clone --branch backup/private-artifacts-20261108 https://github.com/txusdavid27/josue.git josue-recovery
+cd josue-recovery
+python3 scripts/reconstruct-backup private-backups/josue-2d540525b6b44fb791f5594675e21b26 ../josue-encrypted
+PYTHONPATH=src python3 -m josue.backup restore \
+  --folder ../josue-encrypted \
+  --key /RUTA/EXTERNA/josue-2d540525b6b44fb791f5594675e21b26.key \
+  --destination ../josue-restored
+```
+
+Ambos destinos deben ser nuevos. El proyecto restaurado queda en `../josue-restored/project/`, la memoria en `../josue-restored/memory/memory.sqlite3` y el bundle en `../josue-restored/history.bundle`. No se cambia automáticamente tu base SQLite actual: primero verifica el destino restaurado y configura los entornos/modelos antes de reanudar. El archivo de clave debe recuperarse de tu gestor de contraseñas o medio externo, no de GitHub. La extracción comprobada localmente no equivale a haber probado micrófono/modelos en un segundo equipo.
+
 ## OpenJarvis separado de los entornos actuales
 
 Se creó `.venv-openjarvis` con Python 3.13.2 existente. La instalación desde el commit revisado `9797c9c18b34ab6bc01f3128625fe8f83eee0842` se intentó, pero la terminal administrada no resuelve github.com. No se instaló OpenJarvis ni se ejecutó su servidor. Esta es una limitación de conectividad, no una solicitud adicional de autorización.

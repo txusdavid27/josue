@@ -114,15 +114,20 @@ def create(root,store,keys,memory=None):
     return dict(folder=str(folder),key_file=str(key_path),**receipt)
 
 
-def verify(folder,key_path):
+def verify(folder,key_path,destination=None):
     folder = Path(folder).expanduser().resolve(strict=True)
     key_path = Path(key_path).expanduser().resolve(strict=True)
+    if destination is not None:
+        destination = Path(destination).expanduser().absolute()
+        if destination.exists() or destination.is_symlink():
+            raise ValueError('Restore destination already exists; refusing overwrite')
+        destination.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     metadata = json.loads((folder/'backup.json').read_text())
     encrypted = folder/'snapshot.enc'
     if digest(encrypted) != metadata['ciphertext_sha256'] or not hmac.compare_digest(
             authentication(encrypted,key_path.read_bytes().strip()),metadata['hmac_sha256']):
         raise ValueError('Ciphertext integrity/authentication failed; refusing decryption')
-    with tempfile.TemporaryDirectory(prefix='josue-restore-check-') as directory:
+    with tempfile.TemporaryDirectory(prefix='josue-restore-check-',dir=destination.parent if destination else None) as directory:
         root = Path(directory)
         archive = root/'snapshot.tar.gz'
         openssl(encrypted,archive,key_path,decrypt=True)
@@ -152,23 +157,31 @@ def verify(folder,key_path):
         scratch = root/'git-verify'
         subprocess.run(['git','init','--bare',str(scratch)],check=True,capture_output=True)
         subprocess.run(['git','-C',str(scratch),'bundle','verify',str(target/'history.bundle')],check=True,capture_output=True)
+        if destination is not None:
+            if destination.exists():
+                raise ValueError('Restore destination appeared concurrently')
+            target.rename(destination)
     return dict(status='verified',restored_files=len(manifest['files']),ciphertext_sha256=metadata['ciphertext_sha256'],
-                sqlite_verified='memory/memory.sqlite3' in manifest['files'])
+                sqlite_verified='memory/memory.sqlite3' in manifest['files'],
+                **({'restored_to':str(destination)} if destination else {}))
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=('create','verify'))
+    parser.add_argument('action',choices=('create','verify','restore'))
     parser.add_argument('--root',type=Path,default=Path.cwd())
     parser.add_argument('--folder',type=Path)
     parser.add_argument('--key',type=Path)
+    parser.add_argument('--destination',type=Path)
     args = parser.parse_args(argv)
     if args.action == 'create':
         result = create(args.root,Path.home()/'.josue/backups',Path.home()/'.josue/backup-keys',Path.home()/'.josue/memory.sqlite3')
     else:
         if args.folder is None or args.key is None:
             parser.error('verify requires --folder and --key')
-        result = verify(args.folder,args.key)
+        if args.action == 'restore' and args.destination is None:
+            parser.error('restore requires --destination (new directory)')
+        result = verify(args.folder,args.key,args.destination if args.action == 'restore' else None)
     print(json.dumps(result,indent=2))
 
 

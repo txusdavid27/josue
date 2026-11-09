@@ -1,0 +1,12 @@
+{
+  "algorithm": "AES-256-CBC/PBKDF2-SHA256-200000 + HMAC-SHA256",
+  "bytes": 122033328,
+  "ciphertext": "snapshot.enc",
+  "ciphertext_sha256": "c762d4f89019513828edca6572157b4722fd46e127c231429cdf9871c2963536",
+  "files": 1200,
+  "hmac_sha256": "fe957847d5dd737a8ade3a42c21c35241490f788fcbb0d7ae7b9d0000060261d",
+  "id": "josue-2d540525b6b44fb791f5594675e21b26",
+  "key_fingerprint": "23f9ca7e2e4491f1",
+  "schema_version": 1,
+  "source_head": "9349eca07545eaa1d878a0a21c58604c3b2891ab"
+}
