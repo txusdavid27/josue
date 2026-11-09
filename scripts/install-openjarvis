@@ -9,4 +9,6 @@ uv venv --allow-existing --python "$PYTHON" "$ROOT/.venv-openjarvis"
 uv pip install --python "$ROOT/.venv-openjarvis/bin/python" \
   'OpenJarvis[server] @ git+https://github.com/open-jarvis/OpenJarvis.git@9797c9c18b34ab6bc01f3128625fe8f83eee0842'
 uv pip freeze --python "$ROOT/.venv-openjarvis/bin/python" > "$ROOT/.venv-openjarvis/installed-lock.txt"
+mkdir -p "$ROOT/local_openjarvis"
+cp "$ROOT/.venv-openjarvis/installed-lock.txt" "$ROOT/local_openjarvis/requirements.lock.txt"
 PYTHONPATH="$ROOT/src" "$ROOT/.venv-openjarvis/bin/python" -m josue.openjarvis_bridge check

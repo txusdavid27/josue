@@ -49,6 +49,14 @@ class BackupTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             backup.create(self.root,self.root/'store',self.base/'keys')
 
+    def test_restore_to_new_destination_and_refuse_overwrite(self):
+        receipt = backup.create(self.root,self.base/'store',self.base/'keys')
+        target = self.base/'recovered'
+        backup.verify(receipt['folder'],receipt['key_file'],target)
+        self.assertEqual((target/'project/hello.txt').read_text(),'preserve this')
+        with self.assertRaises(ValueError):
+            backup.verify(receipt['folder'],receipt['key_file'],target)
+
 
 class BridgeTests(unittest.TestCase):
     def test_remote_endpoints_and_outbound_connections_rejected(self):
