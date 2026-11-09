@@ -34,14 +34,19 @@ def offline_audit(event,args):
         address = args[1]
         if not isinstance(address,tuple):
             raise PermissionError('Non-IP connections disabled in OpenJarvis pilot')
+        host = address[0]
+        if isinstance(host,bytes):
+            host = host.decode('ascii')
         try:
-            local = ipaddress.ip_address(address[0]).is_loopback
+            local = ipaddress.ip_address(host).is_loopback
         except ValueError:
-            local = address[0] == 'localhost'
+            local = host == 'localhost'
         if not local:
             raise PermissionError('External connections disabled in OpenJarvis pilot')
-    if event == 'socket.getaddrinfo' and args[0] not in ('127.0.0.1','::1','localhost',None):
-        raise PermissionError('External DNS disabled in OpenJarvis pilot')
+    if event == 'socket.getaddrinfo':
+        host = args[0].decode('ascii') if isinstance(args[0],bytes) else args[0]
+        if host not in ('127.0.0.1','::1','localhost',None):
+            raise PermissionError('External DNS disabled in OpenJarvis pilot')
 
 
 def validate_request(path,method,body):
@@ -109,6 +114,11 @@ def build_app(root):
             data = validate_request(request.url.path,request.method,body)
             if data and data.get('model',model) != model:
                 raise ValueError('Only the configured local model is permitted')
+            if data:
+                # MLX permits an omitted model, but OpenJarvis's request schema
+                # requires one. Complete it only with the fixed local target.
+                data['model'] = model
+                request._body = json.dumps(data).encode()
         except (ValueError,KeyError,TypeError) as exc:
             return JSONResponse({'error':str(exc)},status_code=403)
         return await call_next(request)

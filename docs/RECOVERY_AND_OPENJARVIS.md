@@ -1,5 +1,7 @@
 # Respaldo recuperable y puente opcional con OpenJarvis
 
+Actualización del 9 de noviembre: el usuario completó la instalación de OpenJarvis. Se corrigieron la comprobación de audio en `--text` y el campo `model` obligatorio de su API. Se verificó el servidor real con motor simulado; consultar [QA del lanzador y API](OPENJARVIS_TEXT_FIX_QA.md). Las referencias a DNS bloqueado describen el intento anterior del 8 de noviembre.
+
 Autorización del usuario: «Dale hazlo real, autorizo todo», 8 de noviembre de 2026. El alcance ejecutado es respaldo privado y piloto local. Main se conserva; no se entrenan modelos ni se activan proveedores de pago.
 
 ## Copia cifrada

@@ -1,5 +1,9 @@
 # JOSUÉ voice mode (nickname TONY)
 
+Keyboard-only `--text` now uses the project Python without importing audio dependencies. `--text --speak` checks synthesis dependencies; microphone mode checks the complete audio stack. An explicit `TONY_PYTHON` is respected. When the default Python lacks audio dependencies, the launcher tries `/usr/bin/python3`, whose existing Python 3.9 environment was verified on this Mac. `--help` never starts a model server.
+
+For the optional installed OpenJarvis backend use `scripts/tony-openjarvis --text`. No reinstall is needed for the launcher fix. See [native API and launcher QA](OPENJARVIS_TEXT_FIX_QA.md).
+
 TONY is JOSUÉ's voice interface: an always-on microphone that wakes up when it
 hears **"Tony"**, captures the request until you stop talking, answers with the
 trained JOSUÉ model and speaks with TONY's voice. Everything runs locally.

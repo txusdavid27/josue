@@ -11,13 +11,47 @@ PORT="${TONY_MLX_PORT:-8765}"
 MODEL="${TONY_MODEL:-$ROOT/local_models/qwen2.5-coder-3b-4bit}"
 ADAPTER="${TONY_ADAPTER:-$ROOT/local_adapters/josue-v08-20iters}"
 MLX_SERVER="$ROOT/.venv-training/bin/mlx_lm.server"
-VOICE_PYTHON="${TONY_PYTHON:-python3}"
 LOG_DIR="${TONY_VOICE_DIR:-$ROOT/local_voice}"
+MODULE="${TONY_MODULE:-josue.voice}"
+TEXT_MODE=0
+SPEAK_MODE=0
+HELP_MODE=0
+for argument in "$@"; do
+  case "$argument" in
+    --text) TEXT_MODE=1 ;;
+    --speak) SPEAK_MODE=1 ;;
+    --help|-h) HELP_MODE=1 ;;
+  esac
+done
+VOICE_PYTHON="${TONY_PYTHON:-python3}"
+if [[ -z "${TONY_PYTHON:-}" && "$MODULE" == "josue.voice" ]] && \
+   [[ "$HELP_MODE" == 1 || ( "$TEXT_MODE" == 1 && "$SPEAK_MODE" == 0 ) ]]; then
+  [ ! -x "$ROOT/.venv/bin/python" ] || VOICE_PYTHON="$ROOT/.venv/bin/python"
+fi
 
-if ! "$VOICE_PYTHON" -c "import TTS, faster_whisper, sounddevice" 2>/dev/null; then
-  echo "[Error] $VOICE_PYTHON cannot import TTS, faster_whisper and sounddevice." >&2
-  echo "        Set TONY_PYTHON to the Python 3.9-3.11 that has the voice stack installed." >&2
-  exit 2
+# Help and keyboard-only chat use the standard-library interface, not audio.
+if [[ "$HELP_MODE" == 1 && "$MODULE" == "josue.voice" ]]; then
+  PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$VOICE_PYTHON" -m "$MODULE" "$@"
+  exit $?
+fi
+NEEDS_AUDIO=1
+if [[ "$MODULE" == "josue.voice" && "$TEXT_MODE" == 1 && "$SPEAK_MODE" == 0 ]]; then
+  NEEDS_AUDIO=0
+fi
+IMPORTS='import TTS, faster_whisper, sounddevice'
+if [[ "$MODULE" == "josue.voice" && "$TEXT_MODE" == 1 ]]; then
+  IMPORTS='import TTS, sounddevice'
+fi
+
+if [[ "$NEEDS_AUDIO" == 1 ]] && ! "$VOICE_PYTHON" -c "$IMPORTS" 2>/dev/null; then
+  if [[ -z "${TONY_PYTHON:-}" && "$VOICE_PYTHON" != /usr/bin/python3 ]] && \
+     /usr/bin/python3 -c "$IMPORTS" 2>/dev/null; then
+    VOICE_PYTHON=/usr/bin/python3
+  else
+    echo "[Error] $VOICE_PYTHON cannot load the audio dependencies ($IMPORTS)." >&2
+    echo "        Set TONY_PYTHON to the Python 3.9-3.11 that has the voice stack installed." >&2
+    exit 2
+  fi
 fi
 
 SERVER_PID=""
@@ -42,4 +76,4 @@ if [[ " $* " != *" --backend ollama "* ]] && [[ " $* " != *" --backend=ollama "*
   set -- --url "http://127.0.0.1:$PORT" "$@"
 fi
 
-PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$VOICE_PYTHON" -m "${TONY_MODULE:-josue.voice}" "$@"
+PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$VOICE_PYTHON" -m "$MODULE" "$@"

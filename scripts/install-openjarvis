@@ -6,8 +6,13 @@ PYTHON="${JOSUE_OPENJARVIS_PYTHON:-/opt/homebrew/bin/python3.13}"
 command -v uv >/dev/null || { echo 'uv is required.' >&2; exit 2; }
 [ -x "$PYTHON" ] || { echo 'Set JOSUE_OPENJARVIS_PYTHON to an existing Python 3.10–3.13.' >&2; exit 2; }
 uv venv --allow-existing --python "$PYTHON" "$ROOT/.venv-openjarvis"
-uv pip install --python "$ROOT/.venv-openjarvis/bin/python" \
-  'OpenJarvis[server] @ git+https://github.com/open-jarvis/OpenJarvis.git@9797c9c18b34ab6bc01f3128625fe8f83eee0842'
+if [[ -f "$ROOT/config/openjarvis-macos-py313.lock" ]] && \
+   [[ "$("$PYTHON" -c 'import sys; print("%s.%s" % sys.version_info[:2])')" == 3.13 ]]; then
+  uv pip install --python "$ROOT/.venv-openjarvis/bin/python" -r "$ROOT/config/openjarvis-macos-py313.lock"
+else
+  uv pip install --python "$ROOT/.venv-openjarvis/bin/python" \
+    'OpenJarvis[server] @ git+https://github.com/open-jarvis/OpenJarvis.git@9797c9c18b34ab6bc01f3128625fe8f83eee0842'
+fi
 uv pip freeze --python "$ROOT/.venv-openjarvis/bin/python" > "$ROOT/.venv-openjarvis/installed-lock.txt"
 mkdir -p "$ROOT/local_openjarvis"
 cp "$ROOT/.venv-openjarvis/installed-lock.txt" "$ROOT/local_openjarvis/requirements.lock.txt"
