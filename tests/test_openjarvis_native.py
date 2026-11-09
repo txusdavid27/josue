@@ -4,7 +4,7 @@ import io
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, AsyncMock
 
 from josue import openjarvis_bridge as bridge
 from josue.voice.brain import parse_openai_sse
@@ -30,7 +30,10 @@ class OpenJarvisNativeTests(unittest.TestCase):
             engine_id = 'mlx'
             calls = []
             def health(self): return True
-            def list_models(self): return ['local-qwen']
+            def list_models(self): return ['/Users/example/josue/local_models/qwen2.5-coder-3b-4bit']
+            def generate(self,messages,**kwargs):
+                self.calls.append(kwargs)
+                return dict(content='Respuesta local.',model=kwargs['model'],usage={})
             async def stream(self,messages,**kwargs):
                 self.calls.append(kwargs)
                 yield 'Hola, señor.'
@@ -40,21 +43,35 @@ class OpenJarvisNativeTests(unittest.TestCase):
              patch.object(bridge,'pinned_install',return_value='test'), \
              patch.object(bridge.sys,'addaudithook'), \
              patch.dict(bridge.os.environ), \
-             patch.object(bridge.urllib.request,'urlopen',return_value=io.BytesIO(b'{"data":[{"id":"local-qwen"}]}')), \
-             patch('openjarvis.engine.openai_compat_engines.MLXEngine',return_value=engine):
+             patch.object(bridge.urllib.request,'urlopen',return_value=io.BytesIO(b'{"data":[{"id":"/Users/example/josue/local_models/qwen2.5-coder-3b-4bit"}]}')), \
+             patch('openjarvis.engine.openai_compat_engines.MLXEngine',return_value=engine), \
+             patch('openjarvis.server.cloud_router._load_keys',side_effect=AssertionError('Cloud keys must never be read')) as cloud_keys, \
+             patch('openjarvis.server.cloud_router.list_local_models',new_callable=AsyncMock) as discovery:
             app = bridge.build_app(Path(temporary))
             with TestClient(app) as client:
-                self.assertEqual(client.get('/josue/health').status_code,200)
-                self.assertEqual(client.get('/v1/models').status_code,200)
+                health = client.get('/josue/health')
+                self.assertEqual(health.status_code,200)
+                self.assertEqual(health.json()['bridge_revision'],2)
+                models = client.get('/v1/models')
+                self.assertEqual(models.status_code,200)
+                self.assertEqual([m['id'] for m in models.json()['data']],['josue-local'])
                 body = dict(messages=[dict(role='system',content='Eres TONY.'),dict(role='user',content='Hola')],
                             max_tokens=12,temperature=0.3,stream=True)
                 response = client.post('/v1/chat/completions',json=body)
                 self.assertEqual(response.status_code,200,response.text)
                 self.assertEqual(''.join(parse_openai_sse(line.encode() for line in response.text.splitlines())),'Hola, señor.')
-                self.assertEqual(engine.calls[-1]['model'],'local-qwen')
+                self.assertEqual(engine.calls[-1]['model'],'/Users/example/josue/local_models/qwen2.5-coder-3b-4bit')
+                plain = client.post('/v1/chat/completions',json={**body,'stream':False})
+                self.assertEqual(plain.status_code,200,plain.text)
+                self.assertEqual(plain.json()['model'],'josue-local')
+                self.assertEqual(plain.json()['choices'][0]['message']['content'],'Respuesta local.')
+                legacy = client.post('/v1/chat/completions',json={**body,'model':'/Users/example/josue/local_models/qwen2.5-coder-3b-4bit'})
+                self.assertEqual(''.join(parse_openai_sse(line.encode() for line in legacy.text.splitlines())),'Hola, señor.')
                 self.assertEqual(client.post('/v1/chat/completions',json={**body,'model':'remote-model'}).status_code,403)
                 self.assertEqual(client.post('/v1/chat/completions',json={**body,'tools':[]}).status_code,403)
                 self.assertEqual(client.get('/connectors').status_code,403)
+                cloud_keys.assert_not_called()
+                discovery.assert_not_awaited()
 
 
 if __name__ == '__main__': unittest.main()

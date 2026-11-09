@@ -12,6 +12,45 @@ import urllib.parse
 REVISION = '9797c9c18b34ab6bc01f3128625fe8f83eee0842'
 UPSTREAM = 'http://127.0.0.1:8765'
 PORT = 8766
+LOCAL_MODEL = 'josue-local'
+
+
+class LocalModelEngine:
+    """Expose a slash-free public ID; map it to the local path only at MLX.
+
+    OpenJarvis's direct router treats arbitrary slash-containing IDs as
+    OpenRouter models. Never give that router a filesystem/Hugging Face path.
+    """
+    engine_id = 'mlx'
+    is_cloud = False
+
+    def __init__(self,engine,upstream_model):
+        if not isinstance(upstream_model,str) or not upstream_model:
+            raise ValueError('The upstream local model ID must be nonempty')
+        self._local_engine = engine
+        self._upstream_model = upstream_model
+
+    def list_models(self):
+        return [LOCAL_MODEL]
+
+    def health(self):
+        return self._local_engine.health()
+
+    def _target(self,model,kwargs):
+        if model != LOCAL_MODEL or 'tools' in kwargs or 'tool_choice' in kwargs:
+            raise ValueError('Only the configured local model without tools is permitted')
+        return self._upstream_model
+
+    def generate(self,messages,*,model=LOCAL_MODEL,**kwargs):
+        target = self._target(model,kwargs)
+        result = dict(self._local_engine.generate(messages,model=target,**kwargs))
+        result['model'] = LOCAL_MODEL
+        return result
+
+    async def stream(self,messages,*,model=LOCAL_MODEL,**kwargs):
+        target = self._target(model,kwargs)
+        async for token in self._local_engine.stream(messages,model=target,**kwargs):
+            yield token
 
 
 def require_local(url):
@@ -72,7 +111,8 @@ def build_app(root):
     pinned_install()
     require_local(UPSTREAM)
     for name in list(os.environ):
-        if name.lower().endswith('_proxy') or name in ('OPENAI_API_KEY','ANTHROPIC_API_KEY','DEEPGRAM_API_KEY','GOOGLE_API_KEY'):
+        if name.lower().endswith('_proxy') or name in ('OPENAI_API_KEY','ANTHROPIC_API_KEY','DEEPGRAM_API_KEY','GOOGLE_API_KEY',
+                                                       'GEMINI_API_KEY','OPENROUTER_API_KEY','MINIMAX_API_KEY','ATLASCLOUD_API_KEY'):
             os.environ.pop(name,None)
     os.environ.update(HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',HF_HUB_DISABLE_TELEMETRY='1',DO_NOT_TRACK='1')
     sys.addaudithook(offline_audit)
@@ -86,19 +126,21 @@ def build_app(root):
     cfg = JarvisConfig()
     cfg.analytics.enabled = False
     cfg.engine.default = 'mlx'; cfg.engine.mlx.host = UPSTREAM
-    cfg.intelligence.default_model = model; cfg.intelligence.fallback_model = ''
+    cfg.intelligence.default_model = LOCAL_MODEL; cfg.intelligence.fallback_model = ''
     cfg.agent.default_agent = 'simple'; cfg.agent.tools = ''; cfg.tools.enabled = ''
     cfg.speech.backend = 'faster-whisper'
     cfg.traces.db_path = str(root/'local_openjarvis/traces.db')
     cfg.telemetry.db_path = str(root/'local_openjarvis/telemetry.db')
     (root/'local_openjarvis').mkdir(exist_ok=True,mode=0o700)
-    app = create_app(engine=MLXEngine(host=UPSTREAM),model=model,config=cfg,engine_name='mlx',
+    engine = LocalModelEngine(MLXEngine(host=UPSTREAM),model)
+    app = create_app(engine=engine,model=LOCAL_MODEL,config=cfg,engine_name='mlx',
                      agent=None,speech_backend=None,agent_manager=None,agent_scheduler=None,
                      mcp_tools=[],mcp_clients=[],cors_origins=[])
 
     @app.get('/josue/health')
     def health():
-        return dict(service='josue-openjarvis',revision=REVISION,tools=False,cloud=False)
+        return dict(service='josue-openjarvis',revision=REVISION,bridge_revision=2,
+                    model=LOCAL_MODEL,tools=False,cloud=False)
 
     @app.middleware('http')
     async def gate(request,call_next):
@@ -112,12 +154,12 @@ def build_app(root):
             body = b''.join(parts)
             request._body = body
             data = validate_request(request.url.path,request.method,body)
-            if data and data.get('model',model) != model:
+            if data and data.get('model',LOCAL_MODEL) not in (LOCAL_MODEL,model):
                 raise ValueError('Only the configured local model is permitted')
             if data:
                 # MLX permits an omitted model, but OpenJarvis's request schema
                 # requires one. Complete it only with the fixed local target.
-                data['model'] = model
+                data['model'] = LOCAL_MODEL
                 request._body = json.dumps(data).encode()
         except (ValueError,KeyError,TypeError) as exc:
             return JSONResponse({'error':str(exc)},status_code=403)
@@ -132,7 +174,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.action == 'check':
-            print(json.dumps(dict(status='ready',version=pinned_install(),revision=REVISION,upstream=UPSTREAM,tools=False)))
+            print(json.dumps(dict(status='ready',version=pinned_install(),revision=REVISION,bridge_revision=2,
+                                  model=LOCAL_MODEL,upstream=UPSTREAM,tools=False)))
         else:
             import uvicorn
             uvicorn.run(build_app(args.root.resolve()),host='127.0.0.1',port=PORT,workers=1,timeout_keep_alive=5)
